@@ -10,6 +10,7 @@ A LEGO-style, in-browser builder for optical breadboard setups, by 3D-Tech studi
 - **Rotate** in 5° steps (`R` / `Shift+R`), tilt 90° (`T`), duplicate (`Ctrl+D`), delete, undo/redo.
 - **Cover**: draw a rectangle or any closed contour on the board (snaps to the half-pitch grid) and raise it to 75 / 150 / 225 mm (visual, 4 mm walls; warns if a part is taller than the cover).
 - **BOM**: live parts list with quantities, vendor links and list prices; export CSV.
+- **Your own parts**: `＋ STEP` loads a STEP file, lets you turn it upright and put it in an existing or new category (optionally stackable). The file is read inside the browser (OpenCascade/WebAssembly) and kept only in that browser; `⤓` downloads the GLB, thumbnail and library entry so it can be added to the shared library.
 - The current setup is autosaved in your browser.
 
 ## Library

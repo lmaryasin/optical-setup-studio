@@ -24,9 +24,9 @@ aside.lib{grid-area:lib;background:var(--panel);border-right:1px solid var(--lin
 .libtabs,.sidetabs{display:flex;border-bottom:1px solid var(--line);padding:0 6px}
 .libtabs button,.sidetabs button{border:0;border-radius:0;background:none;padding:10px 8px;font-weight:600;color:var(--mute);border-bottom:2px solid transparent;font-size:13px}
 .libtabs button.on,.sidetabs button.on{color:var(--ink);border-bottom-color:var(--acc);background:none}
-.libbar{display:flex;gap:6px;padding:10px}
-.libbar input{flex:1}
-.libbar select{max-width:120px}
+.libbar{display:flex;flex-wrap:wrap;gap:6px;padding:10px}
+.libbar input{flex:1 1 100%}
+.libbar select{flex:1;min-width:0}
 .libhint{font-size:12px;color:var(--mute);padding:0 12px 6px}
 .libgrid{overflow:auto;padding:0 10px 14px;display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
 .libcat{grid-column:1/-1;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:8px 2px 0}
@@ -86,3 +86,33 @@ a{color:var(--acc2)}
 .modal table{border-collapse:collapse;margin-bottom:14px;font-size:13px}
 .modal td{padding:5px 10px 5px 0;border-top:1px solid var(--line);vertical-align:top}
 .modal td:first-child{white-space:nowrap;font-weight:600}
+
+/* custom parts */
+.stepbtn{white-space:nowrap;padding:6px 9px;font-weight:600;color:var(--acc);border-color:#f0c4bc}
+.stepbtn:hover{border-color:var(--acc)}
+.stepbtn[hidden]{display:none}
+aside.lib.filedrop{outline:3px dashed var(--acc);outline-offset:-6px}
+.item{position:relative}
+.item .badge{position:absolute;top:9px;left:9px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:var(--acc);color:#fff;border-radius:4px;padding:1px 5px}
+.item .acts{position:absolute;top:7px;right:7px;display:none;gap:3px}
+.item:hover .acts,.item:focus-within .acts{display:flex}
+.item .acts button{padding:1px 6px;font-size:12px;line-height:18px;border-radius:5px;background:rgba(255,255,255,.95)}
+.cdlg{width:min(760px,94vw);max-width:none}
+.cdrop{border:2px dashed var(--line);border-radius:12px;padding:34px 16px;text-align:center;display:grid;gap:8px;justify-items:center}
+.cdrop.over{border-color:var(--acc);background:#fff6f4}
+.cdrop[hidden],.cbody[hidden],.cdlg label[hidden]{display:none}
+.cbody{display:grid;grid-template-columns:340px 1fr;gap:18px}
+.cprev canvas{width:340px;height:260px;display:block;border-radius:10px;background:linear-gradient(#fafafa,#e8eaed)}
+.cprev .row{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.cprev .row button{padding:4px 8px;font-size:12px}
+.cform{display:grid;gap:8px;align-content:start}
+.cform label{display:grid;gap:3px;font-size:12px;color:var(--mute)}
+.cform label.chk{display:flex;color:var(--ink)}
+.cform input:not([type=checkbox]),.cform select,.cform textarea{font:inherit;color:var(--ink);width:100%}
+.cform textarea{border:1px solid var(--line);border-radius:8px;padding:6px 9px;resize:vertical}
+.cform .two{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
+.cmsg{font-size:12.5px;color:var(--mute);min-height:18px;margin:10px 0 0}
+.cmsg.err{color:var(--acc);font-weight:600}
+.cact{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+.cact button.on:disabled{opacity:.45;cursor:default}
+@media (max-width:760px){.cbody{grid-template-columns:1fr}.cprev canvas{width:100%}}

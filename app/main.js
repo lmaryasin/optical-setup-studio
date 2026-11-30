@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadCustomParts, openCustomDialog, deleteCustomPart, exportCustomPart } from './custom.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -175,7 +176,7 @@ function prepModel(comp, tilt) {
         if (!o.isMesh) return;
         o.castShadow = true; o.receiveShadow = true;
         const fix = m => {
-          if (m.color && isDefaultSW(m.color)) return dark ? MAT.anod : MAT.alu;
+          if (m.color && m.name !== 'default' && isDefaultSW(m.color)) return dark ? MAT.anod : MAT.alu;
           if (comp.id.startsWith('lens_')) return new THREE.MeshPhysicalMaterial({ color: 0xbfe3ff, transmission: 0.6, roughness: 0.05, thickness: 3, transparent: true, opacity: 0.75 });
           return m;
         };
@@ -254,6 +255,7 @@ function undo() { if (!undoStack.length) return; redoStack.push(snapshot()); sta
 function redo() { if (!redoStack.length) return; undoStack.push(snapshot()); state = JSON.parse(redoStack.pop()); lastSnap = snapshot(); afterRestore(); }
 async function afterRestore() {
   if (!board || board.meta.id !== state.board) await loadBoard(state.board);
+  state.parts = state.parts.filter(p => COMP.has(p.comp));
   uidSeq = Math.max(1, ...state.parts.map(p => p.uid + 1));
   if (!state.parts.find(p => p.uid === selected)) selected = null;
   rebuild(); renderInspector();
@@ -427,7 +429,7 @@ function duplicate() {
 }
 
 addEventListener('keydown', e => {
-  if (e.target.matches('input,select,textarea')) return;
+  if (e.target.matches('input,select,textarea') || document.querySelector('.modal:not([hidden])')) return;
   const k = e.key;
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
@@ -636,13 +638,13 @@ function renderLib() {
   const q = $('#libSearch').value.trim().toLowerCase(); const f = $('#libFilter').value; const grid = $('#libGrid');
   let html = '';
   if (libTab === 'components') {
-    const items = LIB.components.filter(c => c.role !== 'baseplate' && (!f || c.category === f) && (c.part_number + ' ' + c.name + ' ' + c.vendor).toLowerCase().includes(q));
+    const items = LIB.components.filter(c => c.role !== 'baseplate' && (!f || (f === CUSTOM_F ? c.custom : c.category === f)) && (c.part_number + ' ' + c.name + ' ' + c.vendor + ' ' + c.category).toLowerCase().includes(q));
     const cats = [...new Set(items.map(c => c.category))];
     for (const cat of cats) {
       html += `<div class="libcat">${esc(cat)}</div>`;
-      html += items.filter(c => c.category === cat).map(c => `<div class="item" draggable="true" data-comp="${c.id}" title="${esc(c.name)}">${thumbHtml(c).replace('<img', '<img loading="lazy"')}<div class="pn">${esc(c.part_number)}</div><div class="nm">${esc(c.vendor)} · ${esc(c.name)}</div></div>`).join('');
+      html += items.filter(c => c.category === cat).map(c => `<div class="item${c.custom ? ' custom' : ''}" draggable="true" data-comp="${c.id}" title="${esc(c.name)}">${thumbHtml(c).replace('<img', '<img loading="lazy"')}${c.custom ? `<span class="badge">Custom</span><span class="acts"><button data-a="edit" title="Edit name / category / orientation">✎</button><button data-a="export" title="Download GLB + thumbnail + library entry (to add it to the shared library on GitHub)">⤓</button><button data-a="del" title="Delete from this browser">✕</button></span>` : ''}<div class="pn">${esc(c.part_number)}</div><div class="nm">${esc(c.vendor)} · ${esc(c.name)}</div></div>`).join('');
     }
-    $('#libHint').textContent = 'Drag a part onto the breadboard (or onto a post to stack it), or click to add it.';
+    $('#libHint').textContent = items.length ? 'Drag a part onto the breadboard (or onto a post to stack it), or click to add it.' : '';
   } else {
     const items = BOARDS.boards.filter(b => b.vendor === libTab && (!f || (f === 'metric' || f === 'imperial' ? b.system === f : b.family === f)) && (b.part_number + ' ' + b.family + ' ' + b.W + 'x' + b.L).toLowerCase().includes(q));
     html = items.map(b => `<div class="item ${board?.meta.id === b.id ? 'cur' : ''}" data-board="${b.id}" title="${esc(b.family)}"><img loading="lazy" src="${b.thumb}" alt=""><div class="pn">${esc(b.part_number)}</div><div class="nm">${b.circular ? 'Ø' + fmt(b.W) : fmt(b.W) + ' × ' + fmt(b.L)} × ${fmt(b.T)} mm · ${esc(b.thread)}</div></div>`).join('');
@@ -651,6 +653,7 @@ function renderLib() {
   grid.innerHTML = html || '<p class="muted small">Nothing matches.</p>';
   $$('.item[data-comp]', grid).forEach(el => {
     el.ondragstart = e => { e.dataTransfer.setData(dropTypes, el.dataset.comp); e.dataTransfer.effectAllowed = 'copy'; };
+    $$('.acts button', el).forEach(b => b.onclick = ev => { ev.stopPropagation(); customAction(b.dataset.a, COMP.get(el.dataset.comp)); });
     el.onclick = () => { const p = partOf(selected); const g = p && groups.get(p.uid); addPart(el.dataset.comp, g?.userData.top && !childOf(p.uid) ? { type: 'stack', parent: p.uid } : null); };
   });
   $$('.item[data-board]', grid).forEach(el => el.onclick = async () => { state.board = el.dataset.board; await loadBoard(state.board); clampParts(); commit(); frame('iso'); renderInspector(); renderLib(); });
@@ -658,22 +661,58 @@ function renderLib() {
 function clampParts() { state.parts = state.parts.filter(p => p.parent || onBoard(p.x, p.z)); }
 function renderFilter() {
   const sel = $('#libFilter');
-  if (libTab === 'components') { const cats = [...new Set(LIB.components.filter(c => c.role !== 'baseplate').map(c => c.category))]; sel.innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option>${esc(c)}</option>`).join(''); }
+  if (libTab === 'components') { const cats = [...new Set(LIB.components.filter(c => c.role !== 'baseplate').map(c => c.category))]; sel.innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option>${esc(c)}</option>`).join('') + (LIB.components.some(c => c.custom) ? `<option value="${CUSTOM_F}">★ My custom parts</option>` : ''); }
   else { const fams = [...new Set(BOARDS.boards.filter(b => b.vendor === libTab).map(b => b.family))]; sel.innerHTML = '<option value="">All families</option><option value="metric">Metric only</option><option value="imperial">Imperial only</option>' + fams.map(c => `<option>${esc(c)}</option>`).join(''); }
 }
-$$('#libTabs button').forEach(b => b.onclick = () => { libTab = b.dataset.tab; $$('#libTabs button').forEach(x => x.classList.toggle('on', x === b)); $('#libSearch').value = ''; renderFilter(); renderLib(); });
+$$('#libTabs button').forEach(b => b.onclick = () => { libTab = b.dataset.tab; $('#btnStep').hidden = libTab !== 'components'; $$('#libTabs button').forEach(x => x.classList.toggle('on', x === b)); $('#libSearch').value = ''; renderFilter(); renderLib(); });
 $('#libSearch').oninput = renderLib; $('#libFilter').onchange = renderLib;
+
+// ---------------------------------------------------------------- custom parts (STEP upload)
+const CUSTOM_F = '__custom';
+function allCategories() { return LIB.components.filter(c => c.role !== 'baseplate').map(c => c.category); }
+function openUpload(file) {
+  openCustomDialog({ categories: allCategories(), file, onSave: entry => {
+    LIB.components.push(entry); COMP.set(entry.id, entry);
+    if (libTab !== 'components') $('#libTabs [data-tab=components]').click();
+    $('#libSearch').value = ''; renderFilter(); $('#libFilter').value = entry.category; renderLib();
+    $(`.item[data-comp="${CSS.escape(entry.id)}"]`)?.scrollIntoView({ block: 'nearest' });
+    status(`Added ${entry.part_number} to “${entry.category}” — drag it onto the breadboard.`); setTimeout(() => status(''), 4000);
+  } });
+}
+async function customAction(a, c) {
+  if (!c) return;
+  if (a === 'edit') openCustomDialog({ categories: allCategories(), entry: c, onSave: (entry, _e, geomChanged) => {
+    const i = LIB.components.findIndex(x => x.id === entry.id); LIB.components[i] = entry; COMP.set(entry.id, entry);
+    for (const k of [...modelCache.keys()]) if (k.startsWith(entry.id + '|')) modelCache.delete(k);
+    renderFilter(); renderLib(); rebuild(); renderInspector();
+  } });
+  else if (a === 'export') exportCustomPart(c);
+  else if (a === 'del') {
+    const used = state.parts.filter(p => p.comp === c.id).length;
+    if (!confirm(`Delete custom part ${c.part_number} from this browser?${used ? `\n${used} placed cop${used > 1 ? 'ies' : 'y'} will be removed from the setup.` : ''}`)) return;
+    await deleteCustomPart(c.id);
+    LIB.components.splice(LIB.components.findIndex(x => x.id === c.id), 1); COMP.delete(c.id);
+    if (used) { const gone = new Set(); state.parts.filter(p => p.comp === c.id).forEach(p => subtree(p.uid).forEach(u => gone.add(u))); state.parts = state.parts.filter(p => !gone.has(p.uid)); if (gone.has(selected)) selected = null; commit(); renderInspector(); }
+    renderFilter(); renderLib();
+  }
+}
+$('#btnStep').onclick = () => openUpload();
+const libEl = $('aside.lib');
+libEl.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); libEl.classList.add('filedrop'); } });
+libEl.addEventListener('dragleave', e => { if (!libEl.contains(e.relatedTarget)) libEl.classList.remove('filedrop'); });
+libEl.addEventListener('drop', e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); libEl.classList.remove('filedrop'); openUpload(e.dataTransfer.files[0]); });
 
 // ---------------------------------------------------------------- boot
 async function boot() {
   [LIB, BOARDS] = await Promise.all([fetch('library/library.json').then(r => r.json()), fetch('library/breadboards/index.json').then(r => r.json())]);
+  LIB.components.push(...await loadCustomParts());
   LIB.components.forEach(c => COMP.set(c.id, c)); BOARDS.boards.forEach(b => BOARD.set(b.id, b));
   restore();
   await loadBoard(state.board);
   renderFilter(); renderLib(); resize(); frame('iso');
   await rebuild(); renderInspector();
   $('#loading').hidden = true;
-  window.OSS = { state: () => state, addPart, select, rotate, groups, loadBoard, snapshot, setTool,
+  window.OSS = { state: () => state, COMP, openUpload, customAction, addPart, select, rotate, groups, loadBoard, snapshot, setTool,
     project: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },
     topOf: uid => { const g = groups.get(uid); return g.localToWorld(g.userData.top.clone()).toArray(); } }; // for testing / automation
 }
