@@ -195,7 +195,11 @@ function prepModel(comp, tilt) {
     const wrap = new THREE.Group(); wrap.add(tiltG); tiltG.position.copy(bottom).negate();
     let top = null;
     const at = comp.anchors?.top;
-    if (at) top = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2).sub(bottom);
+    if (Array.isArray(at)) {
+      top = new THREE.Vector3(...at).applyEuler(inner.rotation).applyEuler(tiltG.rotation).sub(bottom);
+    } else if (at) {
+      top = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2).sub(bottom);
+    }
     const size = box.getSize(new THREE.Vector3());
     return { proto: wrap, top, size };
   })();
