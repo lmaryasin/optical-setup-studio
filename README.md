@@ -4,7 +4,7 @@ A LEGO-style, in-browser builder for optical breadboard setups, by 3D-Tech studi
 
 **Live:** https://lmaryasin.github.io/optical-setup-studio/
 
-- Pick a **Newport** or **Thorlabs** breadboard (408 models, exact hole patterns) as the platform.
+- Pick a **Newport** or **Thorlabs** breadboard (the 10 most common of each, exact hole patterns) as the platform.
 - **Drag** components from the library; they **snap to the nearest tapped hole** (hold **Alt** for free placement).
 - **Stack** parts LEGO-style: drop a mirror mount or collimator onto a post/pedestal and it clicks on top; `[` / `]` slide it along the post.
 - **Rotate** in 5° steps (`R` / `Shift+R`), tilt 90° (`T`), duplicate (`Ctrl+D`), delete, undo/redo.
