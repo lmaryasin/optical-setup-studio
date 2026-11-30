@@ -33,7 +33,7 @@ renderer.toneMappingExposure = 1.2;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xeef0f2);
+scene.background = new THREE.Color(0xe9ebee);
 const camera = new THREE.PerspectiveCamera(35, 1, 1, 50000);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -56,14 +56,16 @@ floor.rotation.x = -Math.PI / 2;
 floor.receiveShadow = true;
 scene.add(floor);
 
+const floorGrid = new THREE.Group(); scene.add(floorGrid);
+const dimGroup = new THREE.Group(); scene.add(dimGroup);
 const boardGroup = new THREE.Group(); scene.add(boardGroup);
 const partsRoot = new THREE.Group(); scene.add(partsRoot);
 const coverGroup = new THREE.Group(); scene.add(coverGroup);
 const overlay = new THREE.Group(); scene.add(overlay);
 
-const snapRing = new THREE.Mesh(new THREE.RingGeometry(4.2, 6.2, 32), new THREE.MeshBasicMaterial({ color: 0xd6452f, transparent: true, opacity: 0.9, depthTest: false }));
+const snapRing = new THREE.Mesh(new THREE.RingGeometry(4.2, 6.2, 32), new THREE.MeshBasicMaterial({ color: 0xc8372d, transparent: true, opacity: 0.9, depthTest: false }));
 snapRing.rotation.x = -Math.PI / 2; snapRing.renderOrder = 10; snapRing.visible = false; overlay.add(snapRing);
-const selBox = new THREE.Box3Helper(new THREE.Box3(), 0xd6452f); selBox.visible = false; overlay.add(selBox);
+const selBox = new THREE.Box3Helper(new THREE.Box3(), 0xc8372d); selBox.visible = false; overlay.add(selBox);
 
 function resize() {
   const r = stage.getBoundingClientRect();
@@ -84,8 +86,8 @@ const MAT = {
   alu: new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 0.6, roughness: 0.4 }),
   coverWall: new THREE.MeshStandardMaterial({ color: 0x3d7bd9, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, roughness: 0.3 }),
   coverEdge: new THREE.LineBasicMaterial({ color: 0x1f5fbf }),
-  coverSel: new THREE.MeshStandardMaterial({ color: 0xd6452f, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }),
-  draft: new THREE.LineBasicMaterial({ color: 0xd6452f, depthTest: false }),
+  coverSel: new THREE.MeshStandardMaterial({ color: 0xc8372d, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }),
+  draft: new THREE.LineBasicMaterial({ color: 0xc8372d, depthTest: false }),
 };
 
 // ---------------------------------------------------------------- breadboard
@@ -129,10 +131,51 @@ async function loadBoard(id) {
   floor.scale.set(S * 3, S * 3, 1); floor.position.y = -T - 0.5;
   sun.position.set(S * 0.6, S * 1.4, S * 0.8);
   const sc = sun.shadow.camera; sc.left = sc.bottom = -S; sc.right = sc.top = S; sc.near = 1; sc.far = S * 5; sc.updateProjectionMatrix();
-  $('#boardName').textContent = `${meta.vendor} ${meta.part_number} — ${meta.circular ? 'Ø' + fmt(W) : fmt(W) + ' × ' + fmt(L)} × ${fmt(T)} mm, ${meta.thread} on ${fmt(meta.pitch)} mm`;
+  $('#boardName').textContent = `${meta.vendor} ${meta.part_number}`;
+  $('#tbSize').textContent = `${meta.circular ? 'Ø' + fmt(W) : fmt(W) + ' × ' + fmt(L)} × ${fmt(T)}`;
+  $('#tbGrid').textContent = `${meta.thread} @ ${fmt(meta.pitch)}`;
+  buildDrafting(W, L, T, meta.circular);
   $$('.item[data-board]').forEach(e => e.classList.toggle('cur', e.dataset.board === meta.id));
 }
 const fmt = v => (Math.round(v * 10) / 10).toString();
+
+// ---------------------------------------------------------------- drafting aids: floor grid + dimension lines
+function textPlane(txt, h) {
+  const c = document.createElement('canvas'), x = c.getContext('2d'), px = 64;
+  x.font = `500 ${px}px "IBM Plex Mono", ui-monospace, monospace`;
+  c.width = Math.ceil(x.measureText(txt).width + px * 0.6); c.height = Math.ceil(px * 1.35);
+  x.font = `500 ${px}px "IBM Plex Mono", ui-monospace, monospace`; x.fillStyle = '#e9ebee'; x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = '#14223d'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText(txt, c.width / 2, c.height / 2 + 2);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(h * c.width / c.height, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; return m;
+}
+function buildDrafting(W, L, T, circular) {
+  const S = Math.max(W, L), y = -T - 0.4;
+  floorGrid.clear(); dimGroup.clear();
+  const step = S > 900 ? 100 : 50, n = Math.ceil(S * 2.4 / step) * 2;
+  const g1 = new THREE.GridHelper(n * step, n, 0xc9ced5, 0xd9dde2); g1.position.y = y - 0.2; floorGrid.add(g1);
+  const lm = new THREE.LineBasicMaterial({ color: 0x2b3a55 });
+  const seg = pts => new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(...p))), lm);
+  const th = Math.max(10, S * 0.04), gap = S * 0.075, tick = th * 0.45, yy = y + 0.3;
+  const dim = (a, b, off, axis, label) => { // a,b along the edge; dimension line offset outward
+    const P = (u, v) => axis === 'x' ? [u, yy, v] : [v, yy, u];
+    const g = new THREE.Group();
+    g.add(seg([P(a, off.edge), P(a, off.line + Math.sign(off.line - off.edge) * tick), P(b, off.edge), P(b, off.line + Math.sign(off.line - off.edge) * tick),
+      P(a, off.line), P(b, off.line),
+      P(a - tick * 0.7, off.line + tick * 0.7), P(a + tick * 0.7, off.line - tick * 0.7), P(b - tick * 0.7, off.line + tick * 0.7), P(b + tick * 0.7, off.line - tick * 0.7)]));
+    const t = textPlane(label + ' mm', th); const [px, , pz] = P((a + b) / 2, off.line); t.position.set(px, yy + 0.1, pz);
+    if (axis === 'z') t.rotation.z = Math.PI / 2;
+    g.add(t); dimGroup.add(g);
+  };
+  if (circular) { dim(-W / 2, W / 2, { edge: L / 2 * 0, line: L / 2 + gap }, 'x', 'Ø' + fmt(W)); }
+  else { dim(-W / 2, W / 2, { edge: L / 2, line: L / 2 + gap }, 'x', fmt(W)); dim(-L / 2, L / 2, { edge: -W / 2, line: -W / 2 - gap }, 'z', fmt(L)); }
+  // origin marker (hole-coordinate datum, back-left corner)
+  const o = new THREE.Group(), r = th * 0.9;
+  o.add(seg([[-r * 1.6, 0, 0], [r * 1.6, 0, 0], [0, 0, -r * 1.6], [0, 0, r * 1.6]]));
+  const ring = new THREE.Mesh(new THREE.RingGeometry(r * 0.75, r, 40), new THREE.MeshBasicMaterial({ color: 0x2b3a55, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; o.add(ring);
+  o.position.set(-W / 2, 0.15, -L / 2); if (!circular) dimGroup.add(o);
+}
 
 function nearestHole(x, z, maxD) {
   if (!board) return null;
@@ -244,6 +287,7 @@ async function rebuild() {
   buildCovers();
   updateSelection();
   renderBOM();
+  $('#tbParts').textContent = state.parts.length;
   save();
 }
 
@@ -276,6 +320,7 @@ function frame(view = 'iso') {
   const d = S * 1.9;
   const t = new THREE.Vector3(0, 0, 0);
   const pos = view === 'top' ? new THREE.Vector3(0, d * 1.25, 0.001) : view === 'front' ? new THREE.Vector3(0, S * 0.18, d * 1.05) : new THREE.Vector3(d * 0.62, d * 0.62, d * 0.75);
+  $('#viewName').textContent = { top: 'Top · plan', front: 'Front · elevation' }[view] || 'Isometric';
   camera.position.copy(pos); controls.target.copy(t); camera.near = Math.max(0.5, S / 800); camera.far = S * 30; camera.updateProjectionMatrix(); controls.update();
 }
 $$('[data-view]').forEach(b => b.onclick = () => frame(b.dataset.view));
@@ -330,6 +375,13 @@ function placeGhost(g, t) {
   }
 }
 function status(s) { $('#status').textContent = s || ''; }
+renderer.domElement.addEventListener('pointermove', e => {
+  if (!board) return; setNdc(e); const v = planeHit();
+  if (!v || !onBoard(v.x, v.z)) { $('#xy').textContent = 'X —   Y —'; return; }
+  const h = nearestHole(v.x, v.z, board.pitch * 0.5);
+  $('#xy').textContent = `X ${(v.x + board.W / 2).toFixed(1).padStart(6)}   Y ${(v.z + board.L / 2).toFixed(1).padStart(6)}` + (h ? `   ⌖ ${fmt(h.x + board.W / 2)}, ${fmt(h.z + board.L / 2)}` : '');
+});
+renderer.domElement.addEventListener('pointerleave', () => $('#xy').textContent = 'X —   Y —');
 
 renderer.domElement.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
@@ -492,10 +544,10 @@ function bomRows() {
 }
 function renderBOM() {
   const rows = bomRows(); let total = 0, unknown = 0;
-  const tr = rows.map(r => { const t = r.price ? r.price * r.qty : null; if (t) total += t; else unknown++;
-    return `<tr><td>${r.url ? `<a href="${r.url}" target="_blank" rel="noopener">${esc(r.pn)}</a>` : esc(r.pn)}<div class="muted small">${esc(r.vendor)} · ${esc(r.name)}</div></td><td class="n">${r.qty}</td><td class="n">${r.price ? '$' + r.price : '—'}</td><td class="n">${t ? '$' + t.toFixed(0) : '—'}</td></tr>`; }).join('');
-  $('#bomTable').innerHTML = `<table class="bom"><thead><tr><th>Part</th><th class="n">Qty</th><th class="n">Unit</th><th class="n">Total</th></tr></thead><tbody>${tr}</tbody>
-    <tfoot><tr><td>Total (known prices)</td><td></td><td></td><td class="n">$${total.toFixed(0)}</td></tr></tfoot></table>
+  const tr = rows.map((r, i) => { const t = r.price ? r.price * r.qty : null; if (t) total += t; else unknown++;
+    return `<tr><td class="it">${i + 1}</td><td>${r.url ? `<a href="${r.url}" target="_blank" rel="noopener">${esc(r.pn)}</a>` : esc(r.pn)}<div class="muted small">${esc(r.vendor)} · ${esc(r.name)}</div></td><td class="n">${r.qty}</td><td class="n">${r.price ? '$' + r.price : '—'}</td><td class="n">${t ? '$' + t.toFixed(0) : '—'}</td></tr>`; }).join('');
+  $('#bomTable').innerHTML = `<table class="bom"><thead><tr><th class="it">Item</th><th>Part no. / description</th><th class="n">Qty</th><th class="n">Unit</th><th class="n">Total</th></tr></thead><tbody>${tr}</tbody>
+    <tfoot><tr><td></td><td>Total (known prices)</td><td></td><td></td><td class="n">$${total.toFixed(0)}</td></tr></tfoot></table>
     ${unknown ? `<p class="muted small">${unknown} line(s) without a catalog price — check the vendor page.</p>` : ''}<p class="muted small">Prices are list prices captured from vendor pages and may be out of date.</p>`;
 }
 $('#bomCsv').onclick = () => {
@@ -640,15 +692,17 @@ function renderLib() {
   if (libTab === 'components') {
     const items = LIB.components.filter(c => c.role !== 'baseplate' && (!f || (f === CUSTOM_F ? c.custom : c.category === f)) && (c.part_number + ' ' + c.name + ' ' + c.vendor + ' ' + c.category).toLowerCase().includes(q));
     const cats = [...new Set(items.map(c => c.category))];
-    for (const cat of cats) {
-      html += `<div class="libcat">${esc(cat)}</div>`;
-      html += items.filter(c => c.category === cat).map(c => `<div class="item${c.custom ? ' custom' : ''}" draggable="true" data-comp="${c.id}" title="${esc(c.name)}">${thumbHtml(c).replace('<img', '<img loading="lazy"')}${c.custom ? `<span class="badge">Custom</span><span class="acts"><button data-a="edit" title="Edit name / category / orientation">✎</button><button data-a="export" title="Download GLB + thumbnail + library entry (to add it to the shared library on GitHub)">⤓</button><button data-a="del" title="Delete from this browser">✕</button></span>` : ''}<div class="pn">${esc(c.part_number)}</div><div class="nm">${esc(c.vendor)} · ${esc(c.name)}</div></div>`).join('');
-    }
+    cats.forEach((cat, ci) => {
+      const n = items.filter(c => c.category === cat).length;
+      html += `<div class="libcat"><span class="no">1.${ci + 1}</span>${esc(cat)}<span class="cnt">${n}</span></div>`;
+      html += items.filter(c => c.category === cat).map(c => `<div class="item${c.custom ? ' custom' : ''}" draggable="true" data-comp="${c.id}" title="${esc(c.name)}">${thumbHtml(c).replace('<img', '<img loading="lazy"')}${c.custom ? `<span class="badge">Custom</span><span class="acts"><button data-a="edit" title="Edit name / category / orientation">✎</button><button data-a="export" title="Download GLB + thumbnail + library entry (to add it to the shared library on GitHub)">⤓</button><button data-a="del" title="Delete from this browser">✕</button></span>` : ''}<div class="pn">${esc(c.part_number)}</div><div class="nm"><span class="vd">${esc(c.vendor.replace(/ \(MKS\)/, ''))}</span> ${esc(c.name)}</div></div>`).join('');
+    });
+    $('#libCount').textContent = items.length + ' parts';
     $('#libHint').textContent = items.length ? 'Drag a part onto the breadboard (or onto a post to stack it), or click to add it.' : '';
   } else {
     const items = BOARDS.boards.filter(b => b.vendor === libTab && (!f || (f === 'metric' || f === 'imperial' ? b.system === f : b.family === f)) && (b.part_number + ' ' + b.family + ' ' + b.W + 'x' + b.L).toLowerCase().includes(q));
     html = items.map(b => `<div class="item ${board?.meta.id === b.id ? 'cur' : ''}" data-board="${b.id}" title="${esc(b.family)}"><img loading="lazy" src="${b.thumb}" alt=""><div class="pn">${esc(b.part_number)}</div><div class="nm">${b.circular ? 'Ø' + fmt(b.W) : fmt(b.W) + ' × ' + fmt(b.L)} × ${fmt(b.T)} mm · ${esc(b.thread)}</div></div>`).join('');
-    $('#libHint').textContent = `${items.length} boards — click one to use it as the platform.`;
+    $('#libHint').textContent = `${items.length} boards — click one to use it as the platform.`; $('#libCount').textContent = items.length + ' boards';
   }
   grid.innerHTML = html || '<p class="muted small">Nothing matches.</p>';
   $$('.item[data-comp]', grid).forEach(el => {

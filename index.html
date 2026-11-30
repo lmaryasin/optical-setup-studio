@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Optical Setup Studio</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preload" href="app/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app/style.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2713%27 fill=%27none%27 stroke=%27%23d6452f%27 stroke-width=%275%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%274%27 fill=%27%23d6452f%27/%3E%3C/svg%3E">
 <script type="importmap">
@@ -15,21 +16,28 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand"><span class="logo">◎</span> Optical Setup Studio</div>
-  <div class="board-name" id="boardName">—</div>
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="16" r="3.2" fill="#c8372d"/><path d="M16 1v6M16 25v6M1 16h6M25 16h6" stroke="currentColor" stroke-width="1.6"/></svg>
+    <div><div class="b1">Optical Setup Studio</div><div class="b2">3D-Tech · optomechanical layout</div></div>
+  </div>
+  <div class="tblock">
+    <div class="cell wide"><span class="k">Platform</span><span class="val" id="boardName">—</span></div>
+    <div class="cell"><span class="k">Envelope</span><span class="val" id="tbSize">—</span></div>
+    <div class="cell"><span class="k">Grid</span><span class="val" id="tbGrid">—</span></div>
+    <div class="cell"><span class="k">Parts</span><span class="val" id="tbParts">0</span></div>
+    <div class="cell"><span class="k">Units</span><span class="val">mm</span></div>
+  </div>
   <div class="tools">
-    <button data-view="iso" title="Isometric view (1)">Iso</button>
-    <button data-view="top" title="Top view (2)">Top</button>
-    <button data-view="front" title="Front view (3)">Front</button>
-    <span class="sep"></span>
-    <button id="btnUndo" title="Undo (Ctrl+Z)">↶</button>
-    <button id="btnRedo" title="Redo (Ctrl+Y)">↷</button>
-    <button id="btnClear" title="Remove all parts and covers">Clear</button>
-    <button id="btnHelp" title="Keyboard shortcuts (?)">?</button>
+    <div class="grp"><span class="k">View</span><div class="seg">
+      <button data-view="iso" title="Isometric view (1)">Iso</button><button data-view="top" title="Top view (2)">Top</button><button data-view="front" title="Front view (3)">Front</button></div></div>
+    <div class="grp"><span class="k">Edit</span><div class="seg">
+      <button id="btnUndo" title="Undo (Ctrl+Z)">↶</button><button id="btnRedo" title="Redo (Ctrl+Y)">↷</button><button id="btnClear" title="Remove all parts and covers">Clear</button></div></div>
+    <button id="btnHelp" class="help" title="Keyboard shortcuts (?)">?</button>
   </div>
 </header>
 
 <aside class="lib">
+  <div class="phead"><span class="no">01</span> Library <span class="cnt" id="libCount"></span></div>
   <nav class="libtabs" id="libTabs">
     <button data-tab="components" class="on">Components</button>
     <button data-tab="Newport">Newport boards</button>
@@ -45,11 +53,14 @@
 </aside>
 
 <main class="stage" id="stage">
-  <div class="status" id="status"></div>
+  <div class="phead stagehead"><span class="no">02</span> Layout <span class="cnt" id="viewName">Isometric</span></div>
+  <div class="crop tl"></div><div class="crop tr"></div><div class="crop bl"></div><div class="crop br"></div>
+  <div class="statusbar"><span class="xy" id="xy">X —   Y —</span><span class="status" id="status"></span><span class="hint">Snap to holes · <kbd>Alt</kbd> free · <kbd>R</kbd> 5° · <kbd>?</kbd> help</span></div>
   <div class="loading" id="loading">Loading library…</div>
 </main>
 
 <aside class="side">
+  <div class="phead"><span class="no">03</span> Properties</div>
   <nav class="sidetabs" id="sideTabs">
     <button data-tab="inspect" class="on">Inspector</button>
     <button data-tab="cover">Cover</button>
@@ -78,7 +89,7 @@
 
 <div class="modal" id="help" hidden>
   <div class="card">
-    <h2>Shortcuts</h2>
+    <h2>Keyboard &amp; mouse reference</h2>
     <table>
       <tr><td>Drag part</td><td>Move — snaps to the nearest hole when close ("magnetic")</td></tr>
       <tr><td>Drop on a post/pedestal</td><td>Stacks on top (LEGO-style)</td></tr>
