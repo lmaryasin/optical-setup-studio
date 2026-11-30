@@ -906,6 +906,293 @@
     "top": "auto"
    },
    "snap": "hole"
+  },
+  {
+   "id": "newport_M-SP-2",
+   "name": "Optical post Ø12.7 mm, 50.8 mm",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-SP-2",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "Metric optical post for positioning optomechanical hardware at a nominal height of 50.8 mm. It has a 12.7 mm shaft and M4 and M6 threaded ends.",
+   "specs": {
+    "diameter": "12.7 mm",
+    "height": "50.8 mm",
+    "threads": "M4 and M6"
+   },
+   "url": "https://www.newport.com/p/M-SP-2",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_M-SP-2/model.glb",
+    "thumb": "library/components/newport_M-SP-2/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": [
+     0,
+     50.8,
+     0
+    ]
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_M-SP-3",
+   "name": "Optical post Ø12.7 mm, 76.2 mm",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-SP-3",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "Metric optical post for positioning optomechanical hardware at a nominal height of 76.2 mm. It has a 12.7 mm shaft and M4 and M6 threaded ends.",
+   "specs": {
+    "diameter": "12.7 mm",
+    "height": "76.2 mm",
+    "threads": "M4 and M6"
+   },
+   "url": "https://www.newport.com/p/M-SP-3",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_M-SP-3/model.glb",
+    "thumb": "library/components/newport_M-SP-3/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": [
+     0,
+     76.2,
+     0
+    ]
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_M-SP-3.5",
+   "name": "Optical post Ø12.7 mm, 88.9 mm",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-SP-3.5",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "Metric optical post for positioning optomechanical hardware at a nominal height of 88.9 mm. It has a 12.7 mm shaft and M4 and M6 threaded ends.",
+   "specs": {
+    "diameter": "12.7 mm",
+    "height": "88.9 mm",
+    "threads": "M4 and M6"
+   },
+   "url": "https://www.newport.com/p/M-SP-3.5",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_M-SP-3.5/model.glb",
+    "thumb": "library/components/newport_M-SP-3.5/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": [
+     0,
+     88.9,
+     0
+    ]
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_M-PS-1E",
+   "name": "Optical pedestal extension Ø25.4 mm, 25.4 mm",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-PS-1E",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "Ground stainless steel pedestal extension that adds 25.4 mm to a compatible optical pedestal stack. Both ends have M4 threads.",
+   "specs": {
+    "diameter": "25.4 mm",
+    "height": "25.4 mm",
+    "threads": "M4 at both ends"
+   },
+   "url": "https://www.newport.com/p/M-PS-1E",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_M-PS-1E/model.glb",
+    "thumb": "library/components/newport_M-PS-1E/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": [
+     0,
+     25.4,
+     0
+    ]
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_M-PS-2E",
+   "name": "Optical pedestal extension Ø25.4 mm, 50.8 mm",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-PS-2E",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "Ground stainless steel pedestal extension that adds 50.8 mm to a compatible optical pedestal stack. Both ends have M4 threads.",
+   "specs": {
+    "diameter": "25.4 mm",
+    "height": "50.8 mm",
+    "threads": "M4 at both ends"
+   },
+   "url": "https://www.newport.com/p/M-PS-2E",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_M-PS-2E/model.glb",
+    "thumb": "library/components/newport_M-PS-2E/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": [
+     0,
+     50.8,
+     0
+    ]
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_M-PS-3E",
+   "name": "Optical pedestal extension Ø25.4 mm, 76.2 mm",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-PS-3E",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "Ground stainless steel pedestal extension that adds 76.2 mm to a compatible optical pedestal stack. Both ends have M4 threads.",
+   "specs": {
+    "diameter": "25.4 mm",
+    "height": "76.2 mm",
+    "threads": "M4 at both ends"
+   },
+   "url": "https://www.newport.com/p/M-PS-3E",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_M-PS-3E/model.glb",
+    "thumb": "library/components/newport_M-PS-3E/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": [
+     0,
+     76.2,
+     0
+    ]
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_M-PS-6E-T",
+   "name": "Peg-base optical post Ø25.4 mm, 152.4 mm",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-PS-6E-T",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "Ground stainless steel post for Newport’s peg-base mounting system. It has M6 threads at both ends and can be used with the M-PS-1P peg adapter.",
+   "specs": {
+    "diameter": "25.4 mm",
+    "height": "152.4 mm",
+    "threads": "M6 at both ends"
+   },
+   "url": "https://www.newport.com/p/M-PS-6E-T",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_M-PS-6E-T/model.glb",
+    "thumb": "library/components/newport_M-PS-6E-T/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": [
+     0,
+     152.4,
+     0
+    ]
+   },
+   "snap": "hole"
   }
  ],
  "breadboards_index": "library/breadboards/index.json"

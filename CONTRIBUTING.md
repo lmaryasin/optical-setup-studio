@@ -53,7 +53,7 @@ Append an object to the `components` array in `library/library.json`:
 | `price_usd` | List price, number or `null`. Used by the BOM. |
 | `orient.rot_deg` | Euler rotation `[x, y, z]` in degrees (applied X→Y→Z) that makes the model stand **base-down, Y-up**. Check the thumbnail: if the part lies on its side, rotate ±90° about X or Z. |
 | `anchors.bottom` | `"auto"` = centre of the bottom face of the oriented model (correct for most parts). Or `[x, y, z]` in the GLB's own coordinates (mm), e.g. the centre of the mounting hole/slot. |
-| `anchors.top` | `"auto"` for posts/pedestals (top-centre), `null` for everything else. Parts with a top anchor accept stacked parts. |
+| `anchors.top` | `[x, y, z]` in GLB millimetres for an explicit stacking point, such as the contact face beneath a stud. `"auto"` uses the top-centre of the model bounds. `null` disables stacking on the part. |
 | `notes` | Optional caveats (shown in red). |
 
 ### Procedural parts (no GLB)
