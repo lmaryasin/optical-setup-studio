@@ -1,0 +1,912 @@
+{
+ "version": 1,
+ "units": "mm",
+ "up_axis": "Y (glTF)",
+ "components": [
+  {
+   "id": "newport_M-SA2-BRKT-6",
+   "name": "90° Mounting Bracket, 152.4 mm, M6, SA2 Series Breadboards",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-SA2-BRKT-6",
+   "category": "Brackets",
+   "role": "accessory",
+   "description": "Flat-black anodized aluminum bracket that holds SA2 breadboard plates vertically; tapped M6 holes; one bracket per purchase.",
+   "specs": {
+    "length": "152.4 mm",
+    "threads": "M6 tapped",
+    "material": "Anodized aluminum, flat black"
+   },
+   "url": "https://www.newport.com/p/M-SA2-BRKT-6",
+   "price_usd": 143,
+   "files": {
+    "model": "library/components/newport_M-SA2-BRKT-6/model.glb",
+    "thumb": "library/components/newport_M-SA2-BRKT-6/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_U100-G2K",
+   "name": "ULTIMA Gimbal Mirror Mount, 1.0 in., 2 Locking 100-TPI Knobs",
+   "vendor": "Newport (MKS)",
+   "part_number": "U100-G2K",
+   "category": "Mirror mounts",
+   "role": "mount",
+   "description": "1-inch gimbal mount that tilts the optic about its front surface (no lateral shift). Thick plates and stiff springs for stability; rear-loading optic; actuators swappable for micrometers or motorized actuators.",
+   "specs": {
+    "optic_diameter": "25.4 mm",
+    "adjustment": "θx, θy ±5°",
+    "sensitivity": "4.2 arc sec",
+    "actuators": "2× 100-TPI locking knobs",
+    "mounting": "8-32 (M4) slot",
+    "optical_axis_height": "25.4 mm",
+    "material": "Aluminum"
+   },
+   "url": "https://www.newport.com/p/U100-G2K",
+   "price_usd": 271,
+   "files": {
+    "model": "library/components/newport_U100-G2K/model.glb",
+    "thumb": "library/components/newport_U100-G2K/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     -25.4,
+     17.5
+    ],
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_9955-M",
+   "name": "Optical Pedestal, 63.5 mm Height, 25.4 mm Diameter, M4",
+   "vendor": "Newport (MKS)",
+   "part_number": "9955-M",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "Fixed-height stainless-steel optical pedestal riser for improved stability in optical setups; use with a clamping fork (PS-F series) on the breadboard.",
+   "specs": {
+    "height": "63.5 mm",
+    "diameter": "25.4 mm",
+    "thread": "M4",
+    "material": "Stainless steel"
+   },
+   "url": "https://www.newport.com/p/9955-M",
+   "price_usd": 38,
+   "files": {
+    "model": "library/components/newport_9955-M/model.glb",
+    "thumb": "library/components/newport_9955-M/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     -90,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": "auto"
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_M-PS-F-1.0C",
+   "name": "Clamping Fork, 1.0 in. Diameter Pedestal, 1.0 in. Slot, M6 Cap Screw",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-PS-F-1.0C",
+   "category": "Clamps & forks",
+   "role": "clamp",
+   "description": "Pedestal-base clamping fork that secures a 1.0 in. (25.4 mm) optical pedestal or pedestal-base post holder anywhere on an optical table/breadboard.",
+   "specs": {
+    "pedestal_diameter": "25.4 mm",
+    "slot_length": "25.4 mm",
+    "screw": "M6 cap screw"
+   },
+   "url": "https://www.newport.com/p/M-PS-F-1.0C",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_M-PS-F-1.0C/model.glb",
+    "thumb": "library/components/newport_M-PS-F-1.0C/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_N-LHP-151",
+   "name": "HeNe Laser, 633 nm, 5 mW, Linearly Polarized",
+   "vendor": "Newport (MKS)",
+   "part_number": "N-LHP-151",
+   "category": "Light sources",
+   "role": "source",
+   "description": "Red helium-neon laser emitting a linearly polarized 633 nm beam.",
+   "specs": {
+    "wavelength": "633 nm",
+    "output_power": "≥5.0 mW",
+    "polarization_ratio": "500:1",
+    "longitudinal_mode_spacing": "~438 MHz"
+   },
+   "url": "https://www.newport.com/p/N-LHP-151",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_N-LHP-151/model.glb",
+    "thumb": "library/components/newport_N-LHP-151/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     90
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole",
+   "notes": "STEP model length ~444 mm includes the laser head as modelled in HeNe633."
+  },
+  {
+   "id": "thorlabs_PAF2-A4B",
+   "name": "FiberPort Collimator / Coupler (PAF2 series)",
+   "vendor": "Thorlabs",
+   "part_number": "PAF2-A4B",
+   "category": "Fiber optics",
+   "role": "optic",
+   "description": "Compact, ultra-stable FiberPort micropositioner for coupling light into/out of optical fiber: moves the lens with 5 DOF plus rotation while the fiber stays fixed. 'A' = 350–700 nm AR coating.",
+   "specs": {
+    "type": "FiberPort collimator/coupler",
+    "AR_coating": "A (visible)",
+    "adjustment": "5 DOF + rotation"
+   },
+   "url": "https://www.thorlabs.com/thorproduct.cfm?partnumber=PAF2-A4B",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/thorlabs_PAF2-A4B/model.glb",
+    "thumb": "library/components/thorlabs_PAF2-A4B/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole",
+   "notes": "Thorlabs page did not load during research; verify focal length and connector on the product page."
+  },
+  {
+   "id": "thorlabs_F810APC-635",
+   "name": "Air-Spaced Doublet Fiber Collimator, 635 nm, FC/APC",
+   "vendor": "Thorlabs",
+   "part_number": "F810APC-635",
+   "category": "Fiber optics",
+   "role": "optic",
+   "description": "Air-spaced doublet collimation package for FC/APC fiber, factory-aligned so the lens sits one focal length from the fiber tip; APC receptacle is angled so light enters perpendicular to the focal plane.",
+   "specs": {
+    "design_wavelength": "635 nm",
+    "connector": "FC/APC"
+   },
+   "url": "https://www.thorlabs.com/thorproduct.cfm?partnumber=F810APC-635",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/thorlabs_F810APC-635/model.glb",
+    "thumb": "library/components/thorlabs_F810APC-635/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole",
+   "notes": "Verify focal length/beam diameter on Thorlabs page (did not load during research)."
+  },
+  {
+   "id": "ophir_SP90630",
+   "name": "BeamSquared SP204S M² Measurement System, 266–1100 nm, USB 3.0",
+   "vendor": "Ophir (MKS)",
+   "part_number": "SP90630",
+   "category": "Measurement",
+   "role": "device",
+   "description": "Compact, fully automated M² / beam-propagation analyzer for CW and pulsed lasers, based on the SP204S CMOS camera.",
+   "specs": {
+    "sensor": "CMOS (SP204S)",
+    "spectral_range": "266–1100 nm",
+    "elements": "2472 x 2064",
+    "beam_size": "1–10 mm (auto mode)",
+    "interface": "USB 3.0"
+   },
+   "url": "https://www.ophiropt.com/en/f/beamsquared-SP204S-m2-beam-analyzer",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/ophir_SP90630/model.glb",
+    "thumb": "library/components/ophir_SP90630/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "ophir_SP932U",
+   "name": "SP932U USB 3.0 CMOS Beam Profiling Camera, 190–1100 nm",
+   "vendor": "Ophir (MKS)",
+   "part_number": "SP932U",
+   "category": "Measurement",
+   "role": "device",
+   "description": "High-resolution CMOS beam-profiling camera with BeamGage; blooming-correction for NIR/Nd:YAG; global shutter, no smearing.",
+   "specs": {
+    "format": "1/1.8\"",
+    "spectral_range": "190–1100 nm",
+    "active_area": "7.06 x 5.3 mm",
+    "elements": "2048 x 1536",
+    "pixel": "3.45 µm",
+    "frame_rate": "24 Hz full res",
+    "interface": "USB 3.0",
+    "mount": "C-mount"
+   },
+   "url": "https://www.ophiropt.com/en/f/sp932u-beam-profiling-camera",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/ophir_SP932U/model.glb",
+    "thumb": "library/components/ophir_SP932U/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_LT10-RR",
+   "name": "Retaining Ring, 22.9 mm ID, 1.035-40 Thread",
+   "vendor": "Newport (MKS)",
+   "part_number": "LT10-RR",
+   "category": "Lens tubes & rings",
+   "role": "optic",
+   "description": "Retaining ring for 1-inch LT-series lens tubes and 1-inch A-Line / OpticsCage+ optic mounts.",
+   "specs": {
+    "thread": "1.035-40",
+    "ID": "22.9 mm",
+    "material": "Aluminum"
+   },
+   "url": "https://www.newport.com/p/LT10-RR",
+   "price_usd": 7.8,
+   "files": {
+    "model": "library/components/newport_LT10-RR/model.glb",
+    "thumb": "library/components/newport_LT10-RR/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "lens_plano-convex_750mmFL",
+   "name": "Plano-Convex Lens, Ø25 mm, f = 750 mm",
+   "vendor": "(unknown — model name only)",
+   "part_number": "Plano-Convex Lens 750 mm FL",
+   "category": "Optics",
+   "role": "optic",
+   "description": "Plano-convex singlet lens, 750 mm focal length, Ø25 x 3.2 mm (dimensions from CAD).",
+   "specs": {
+    "diameter": "25 mm",
+    "thickness": "3.2 mm",
+    "focal_length": "750 mm"
+   },
+   "url": null,
+   "price_usd": null,
+   "files": {
+    "model": "library/components/lens_plano-convex_750mmFL/model.glb",
+    "thumb": "library/components/lens_plano-convex_750mmFL/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole",
+   "notes": "Vendor not identified in CAD; confirm supplier P/N."
+  },
+  {
+   "id": "thk_KRF4-06-0200",
+   "name": "KRF4 Enclosed Linear Actuator, 6 mm Lead, 200 mm Stroke",
+   "vendor": "THK",
+   "part_number": "KRF4-06-0200-TS-GR-LX-35P",
+   "category": "Motion",
+   "role": "motion",
+   "description": "Compact-series enclosed ball-screw actuator with magnetic-seal cover against contamination; QZ lubricator for maintenance-free running; for clean-room use.",
+   "specs": {
+    "size": "KRF4",
+    "ball_screw_lead": "6 mm",
+    "stroke": "200 mm",
+    "max_stroke_KRF4": "300 mm"
+   },
+   "url": "https://www.thk.com/us/en/contents/pages/special/actuator/krf/",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/thk_KRF4-06-0200/model.glb",
+    "thumb": "library/components/thk_KRF4-06-0200/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "nmb_PG25L-24-HHC1",
+   "name": "PM Geared Bipolar Stepper Motor, Ø25 mm, 24 V",
+   "vendor": "NMB / MinebeaMitsumi",
+   "part_number": "PG25L-D24-HHC1",
+   "category": "Motion",
+   "role": "motion",
+   "description": "Permanent-magnet geared bipolar stepper motor.",
+   "specs": {
+    "voltage": "24 VDC",
+    "current": "250 mA",
+    "step_angle": "0.495°",
+    "holding_torque": "450 mNm",
+    "shaft": "Ø5 x 10 mm",
+    "mount_spacing": "35 mm"
+   },
+   "url": "https://www.digikey.com/en/products/detail/nmb-technologies-corporation/PG25L-D24-HHC1/2417059",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/nmb_PG25L-24-HHC1/model.glb",
+    "thumb": "library/components/nmb_PG25L-24-HHC1/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole",
+   "notes": "CAD name is PG25L-24-HHC1; distributor P/N is PG25L-D24-HHC1."
+  },
+  {
+   "id": "ledex_H-1141",
+   "name": "Ledex Rotary Solenoid, 45° CW",
+   "vendor": "Ledex (Johnson Electric)",
+   "part_number": "H-1141-0XX",
+   "category": "Motion",
+   "role": "motion",
+   "description": "Ledex rotary solenoid (45° clockwise stroke family, size per suffix); used as shutter actuator in BSQ.",
+   "specs": {
+    "rotation": "45° CW",
+    "family": "Ledex rotary"
+   },
+   "url": "https://www.johnsonelectric.com",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/ledex_H-1141/model.glb",
+    "thumb": "library/components/ledex_H-1141/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole",
+   "notes": "Exact coil suffix (0XX) not specified in CAD."
+  },
+  {
+   "id": "mcmaster_2464K100",
+   "name": "Helical (Beam) Shaft Coupling",
+   "vendor": "McMaster-Carr",
+   "part_number": "2464K100",
+   "category": "Motion",
+   "role": "motion",
+   "description": "Spiral/helical beam flexible shaft coupling: zero backlash, no lubrication, for light-duty encoder and stepper drives.",
+   "specs": {
+    "OD_x_length": "~15.7 x 22 mm (from CAD)"
+   },
+   "url": "https://www.mcmaster.com/2464K100/",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/mcmaster_2464K100/model.glb",
+    "thumb": "library/components/mcmaster_2464K100/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "generic_pedestal_25.4",
+   "name": "Optical pedestal Ø25.4 mm, 25.4 mm tall (generic)",
+   "vendor": "Generic",
+   "part_number": "PED-25.4x25.4",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "Generic Ø25.4 mm (1 in) optical pedestal for building stacks; use with a clamping fork. Procedural model, not a vendor part.",
+   "specs": {
+    "diameter": "25.4 mm",
+    "height": "25.4 mm",
+    "threads": "M4 / 8-32 top"
+   },
+   "url": null,
+   "price_usd": null,
+   "files": {
+    "model": null,
+    "thumb": null,
+    "procedural": {
+     "type": "cylinder",
+     "d": 25.4,
+     "h": 25.4,
+     "color": "#9aa0a6"
+    }
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": "auto"
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "generic_pedestal_38.1",
+   "name": "Optical pedestal Ø25.4 mm, 38.1 mm tall (generic)",
+   "vendor": "Generic",
+   "part_number": "PED-25.4x38.1",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "Generic Ø25.4 mm (1 in) optical pedestal for building stacks; use with a clamping fork. Procedural model, not a vendor part.",
+   "specs": {
+    "diameter": "25.4 mm",
+    "height": "38.1 mm",
+    "threads": "M4 / 8-32 top"
+   },
+   "url": null,
+   "price_usd": null,
+   "files": {
+    "model": null,
+    "thumb": null,
+    "procedural": {
+     "type": "cylinder",
+     "d": 25.4,
+     "h": 38.1,
+     "color": "#9aa0a6"
+    }
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": "auto"
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "generic_pedestal_50.8",
+   "name": "Optical pedestal Ø25.4 mm, 50.8 mm tall (generic)",
+   "vendor": "Generic",
+   "part_number": "PED-25.4x50.8",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "Generic Ø25.4 mm (1 in) optical pedestal for building stacks; use with a clamping fork. Procedural model, not a vendor part.",
+   "specs": {
+    "diameter": "25.4 mm",
+    "height": "50.8 mm",
+    "threads": "M4 / 8-32 top"
+   },
+   "url": null,
+   "price_usd": null,
+   "files": {
+    "model": null,
+    "thumb": null,
+    "procedural": {
+     "type": "cylinder",
+     "d": 25.4,
+     "h": 50.8,
+     "color": "#9aa0a6"
+    }
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": "auto"
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "generic_pedestal_63.5",
+   "name": "Optical pedestal Ø25.4 mm, 63.5 mm tall (generic)",
+   "vendor": "Generic",
+   "part_number": "PED-25.4x63.5",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "Generic Ø25.4 mm (1 in) optical pedestal for building stacks; use with a clamping fork. Procedural model, not a vendor part.",
+   "specs": {
+    "diameter": "25.4 mm",
+    "height": "63.5 mm",
+    "threads": "M4 / 8-32 top"
+   },
+   "url": null,
+   "price_usd": null,
+   "files": {
+    "model": null,
+    "thumb": null,
+    "procedural": {
+     "type": "cylinder",
+     "d": 25.4,
+     "h": 63.5,
+     "color": "#9aa0a6"
+    }
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": "auto"
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "generic_pedestal_76.2",
+   "name": "Optical pedestal Ø25.4 mm, 76.2 mm tall (generic)",
+   "vendor": "Generic",
+   "part_number": "PED-25.4x76.2",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "Generic Ø25.4 mm (1 in) optical pedestal for building stacks; use with a clamping fork. Procedural model, not a vendor part.",
+   "specs": {
+    "diameter": "25.4 mm",
+    "height": "76.2 mm",
+    "threads": "M4 / 8-32 top"
+   },
+   "url": null,
+   "price_usd": null,
+   "files": {
+    "model": null,
+    "thumb": null,
+    "procedural": {
+     "type": "cylinder",
+     "d": 25.4,
+     "h": 76.2,
+     "color": "#9aa0a6"
+    }
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": "auto"
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "generic_pedestal_101.6",
+   "name": "Optical pedestal Ø25.4 mm, 101.6 mm tall (generic)",
+   "vendor": "Generic",
+   "part_number": "PED-25.4x101.6",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "Generic Ø25.4 mm (1 in) optical pedestal for building stacks; use with a clamping fork. Procedural model, not a vendor part.",
+   "specs": {
+    "diameter": "25.4 mm",
+    "height": "101.6 mm",
+    "threads": "M4 / 8-32 top"
+   },
+   "url": null,
+   "price_usd": null,
+   "files": {
+    "model": null,
+    "thumb": null,
+    "procedural": {
+     "type": "cylinder",
+     "d": 25.4,
+     "h": 101.6,
+     "color": "#9aa0a6"
+    }
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": "auto"
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "generic_post_12.7_25.4",
+   "name": "Optical post Ø12.7 mm, 25.4 mm (generic)",
+   "vendor": "Generic",
+   "part_number": "POST-12.7x25.4",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "Generic Ø12.7 mm (1/2 in) optical post. Procedural model, not a vendor part.",
+   "specs": {
+    "diameter": "12.7 mm",
+    "length": "25.4 mm"
+   },
+   "url": null,
+   "price_usd": null,
+   "files": {
+    "model": null,
+    "thumb": null,
+    "procedural": {
+     "type": "cylinder",
+     "d": 12.7,
+     "h": 25.4,
+     "color": "#c9ccd1"
+    }
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": "auto"
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "generic_post_12.7_50.8",
+   "name": "Optical post Ø12.7 mm, 50.8 mm (generic)",
+   "vendor": "Generic",
+   "part_number": "POST-12.7x50.8",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "Generic Ø12.7 mm (1/2 in) optical post. Procedural model, not a vendor part.",
+   "specs": {
+    "diameter": "12.7 mm",
+    "length": "50.8 mm"
+   },
+   "url": null,
+   "price_usd": null,
+   "files": {
+    "model": null,
+    "thumb": null,
+    "procedural": {
+     "type": "cylinder",
+     "d": 12.7,
+     "h": 50.8,
+     "color": "#c9ccd1"
+    }
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": "auto"
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "generic_post_12.7_76.2",
+   "name": "Optical post Ø12.7 mm, 76.2 mm (generic)",
+   "vendor": "Generic",
+   "part_number": "POST-12.7x76.2",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "Generic Ø12.7 mm (1/2 in) optical post. Procedural model, not a vendor part.",
+   "specs": {
+    "diameter": "12.7 mm",
+    "length": "76.2 mm"
+   },
+   "url": null,
+   "price_usd": null,
+   "files": {
+    "model": null,
+    "thumb": null,
+    "procedural": {
+     "type": "cylinder",
+     "d": 12.7,
+     "h": 76.2,
+     "color": "#c9ccd1"
+    }
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": "auto"
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "generic_post_12.7_101.6",
+   "name": "Optical post Ø12.7 mm, 101.6 mm (generic)",
+   "vendor": "Generic",
+   "part_number": "POST-12.7x101.6",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "Generic Ø12.7 mm (1/2 in) optical post. Procedural model, not a vendor part.",
+   "specs": {
+    "diameter": "12.7 mm",
+    "length": "101.6 mm"
+   },
+   "url": null,
+   "price_usd": null,
+   "files": {
+    "model": null,
+    "thumb": null,
+    "procedural": {
+     "type": "cylinder",
+     "d": 12.7,
+     "h": 101.6,
+     "color": "#c9ccd1"
+    }
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": "auto"
+   },
+   "snap": "hole"
+  }
+ ],
+ "breadboards_index": "library/breadboards/index.json"
+}

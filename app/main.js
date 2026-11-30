@@ -1,0 +1,678 @@
+// Optical Setup Studio — LEGO-style optical breadboard builder
+// Units: millimetres. World is Y-up; breadboard top surface at y = 0, centred on the origin.
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const STORE = 'oss.setup.v1';
+const DEFAULT_BOARD = 'newport_M-SA2-12';
+
+// ---------------------------------------------------------------- state
+let LIB = null, BOARDS = null;            // library.json, breadboards/index.json
+const COMP = new Map();                     // id -> component entry
+const BOARD = new Map();                    // id -> breadboard entry
+let state = { board: DEFAULT_BOARD, parts: [], covers: [] };
+let uidSeq = 1;
+let selected = null;                        // part uid
+let selCover = null;                        // cover index
+const undoStack = [], redoStack = [];
+
+// ---------------------------------------------------------------- three setup
+const stage = $('#stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xeef0f2);
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 50000);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.12;
+controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN };
+controls.maxPolarAngle = Math.PI * 0.495;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x9aa0a8, 1.7));
+const sun = new THREE.DirectionalLight(0xffffff, 2.6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0004;
+scene.add(sun, sun.target);
+const fill = new THREE.DirectionalLight(0xffffff, 0.55);
+fill.position.set(-600, 400, -800);
+scene.add(fill);
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShadowMaterial({ opacity: 0.12 }));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const boardGroup = new THREE.Group(); scene.add(boardGroup);
+const partsRoot = new THREE.Group(); scene.add(partsRoot);
+const coverGroup = new THREE.Group(); scene.add(coverGroup);
+const overlay = new THREE.Group(); scene.add(overlay);
+
+const snapRing = new THREE.Mesh(new THREE.RingGeometry(4.2, 6.2, 32), new THREE.MeshBasicMaterial({ color: 0xd6452f, transparent: true, opacity: 0.9, depthTest: false }));
+snapRing.rotation.x = -Math.PI / 2; snapRing.renderOrder = 10; snapRing.visible = false; overlay.add(snapRing);
+const selBox = new THREE.Box3Helper(new THREE.Box3(), 0xd6452f); selBox.visible = false; overlay.add(selBox);
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / Math.max(1, r.height);
+  camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+// ---------------------------------------------------------------- materials
+const MAT = {
+  anod: new THREE.MeshStandardMaterial({ color: 0x2e3035, metalness: 0.3, roughness: 0.5 }),
+  boardAnod: new THREE.MeshStandardMaterial({ color: 0x24262a, metalness: 0.25, roughness: 0.62 }),
+  ss: new THREE.MeshStandardMaterial({ color: 0xa9adb3, metalness: 0.75, roughness: 0.38 }),
+  side: new THREE.MeshStandardMaterial({ color: 0x141414, metalness: 0.05, roughness: 0.7 }),
+  hole: new THREE.MeshBasicMaterial({ color: 0x050505 }),
+  cbore: new THREE.MeshBasicMaterial({ color: 0x0b0b0b }),
+  alu: new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 0.6, roughness: 0.4 }),
+  coverWall: new THREE.MeshStandardMaterial({ color: 0x3d7bd9, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, roughness: 0.3 }),
+  coverEdge: new THREE.LineBasicMaterial({ color: 0x1f5fbf }),
+  coverSel: new THREE.MeshStandardMaterial({ color: 0xd6452f, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }),
+  draft: new THREE.LineBasicMaterial({ color: 0xd6452f, depthTest: false }),
+};
+
+// ---------------------------------------------------------------- breadboard
+let board = null;           // { meta, W, L, T, holes:[{x,z,th}], cb:[{x,z}], grid, minX, minZ, pitch }
+async function loadBoard(id) {
+  const meta = BOARD.get(id) || BOARD.get(DEFAULT_BOARD);
+  const holesData = await (await fetch(meta.holes)).json();
+  boardGroup.clear();
+  const W = meta.W, L = meta.L, T = meta.T;
+  const top = meta.kind === 'solid' ? MAT.boardAnod : MAT.ss;
+  const sideM = meta.kind === 'solid' ? MAT.boardAnod : MAT.side;
+  let plate;
+  if (meta.circular) {
+    plate = new THREE.Mesh(new THREE.CylinderGeometry(W / 2, W / 2, T, 128), [sideM, top, sideM]);
+  } else {
+    plate = new THREE.Mesh(new THREE.BoxGeometry(W, T, L), [sideM, sideM, top, sideM, sideM, sideM]);
+  }
+  plate.position.y = -T / 2; plate.receiveShadow = true; plate.castShadow = true; plate.userData.isBoard = true;
+  boardGroup.add(plate);
+  const holes = holesData.taps.map(([x, y, th]) => ({ x: x - W / 2, z: y - L / 2, th }));
+  const cb = holesData.cbores.map(([x, y]) => ({ x: x - W / 2, z: y - L / 2 }));
+  const R = { 'M6': 2.6, '1/4-20': 2.65, 'M4': 1.75, '8-32': 1.45, 'M3': 1.3, '4-40': 1.2 };
+  const disc = new THREE.CircleGeometry(1, 14); disc.rotateX(-Math.PI / 2);
+  const im = new THREE.InstancedMesh(disc, MAT.hole, holes.length);
+  const m4 = new THREE.Matrix4();
+  holes.forEach((h, i) => { const r = R[h.th] || 2.6; m4.makeScale(r, 1, r).setPosition(h.x, 0.06, h.z); im.setMatrixAt(i, m4); });
+  boardGroup.add(im);
+  if (cb.length) {
+    const cbm = new THREE.InstancedMesh(new THREE.CircleGeometry(5.6, 28).rotateX(-Math.PI / 2), MAT.cbore, cb.length);
+    cb.forEach((c, i) => { m4.makeTranslation(c.x, 0.07, c.z); cbm.setMatrixAt(i, m4); });
+    boardGroup.add(cbm);
+  }
+  // spatial hash for nearest-hole lookups
+  const cell = Math.max(10, meta.pitch);
+  const grid = new Map();
+  holes.forEach(h => { const k = Math.floor(h.x / cell) + ',' + Math.floor(h.z / cell); (grid.get(k) || grid.set(k, []).get(k)).push(h); });
+  const minX = Math.min(...holes.map(h => h.x)), minZ = Math.min(...holes.map(h => h.z));
+  board = { meta, W, L, T, holes, cb, grid, cell, minX, minZ, pitch: meta.pitch };
+  // lights / shadows / floor scaled to the board
+  const S = Math.max(W, L);
+  floor.scale.set(S * 3, S * 3, 1); floor.position.y = -T - 0.5;
+  sun.position.set(S * 0.6, S * 1.4, S * 0.8);
+  const sc = sun.shadow.camera; sc.left = sc.bottom = -S; sc.right = sc.top = S; sc.near = 1; sc.far = S * 5; sc.updateProjectionMatrix();
+  $('#boardName').textContent = `${meta.vendor} ${meta.part_number} — ${meta.circular ? 'Ø' + fmt(W) : fmt(W) + ' × ' + fmt(L)} × ${fmt(T)} mm, ${meta.thread} on ${fmt(meta.pitch)} mm`;
+  $$('.item[data-board]').forEach(e => e.classList.toggle('cur', e.dataset.board === meta.id));
+}
+const fmt = v => (Math.round(v * 10) / 10).toString();
+
+function nearestHole(x, z, maxD) {
+  if (!board) return null;
+  const c = board.cell, cx = Math.floor(x / c), cz = Math.floor(z / c);
+  let best = null, bd = maxD * maxD;
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    const arr = board.grid.get((cx + i) + ',' + (cz + j)); if (!arr) continue;
+    for (const h of arr) { const d = (h.x - x) ** 2 + (h.z - z) ** 2; if (d < bd) { bd = d; best = h; } }
+  }
+  return best;
+}
+function onBoard(x, z) {
+  if (!board) return false;
+  if (board.meta.circular) return Math.hypot(x, z) <= board.W / 2;
+  return Math.abs(x) <= board.W / 2 && Math.abs(z) <= board.L / 2;
+}
+
+// ---------------------------------------------------------------- models
+const loader = new GLTFLoader();
+const modelCache = new Map();  // key comp|tilt -> Promise<{proto, top, size}>
+const isDefaultSW = c => c.b > 0.5 && c.b >= c.r && c.b - Math.min(c.r, c.g) < 0.35 && Math.min(c.r, c.g, c.b) > 0.45;
+
+function prepModel(comp, tilt) {
+  const key = comp.id + '|' + tilt;
+  if (modelCache.has(key)) return modelCache.get(key);
+  const p = (async () => {
+    let obj;
+    const proc = comp.files?.procedural;
+    if (proc) {
+      if (proc.type === 'cylinder') {
+        obj = new THREE.Mesh(new THREE.CylinderGeometry(proc.d / 2, proc.d / 2, proc.h, 48),
+          new THREE.MeshStandardMaterial({ color: proc.color || 0x9aa0a6, metalness: 0.7, roughness: 0.35 }));
+        obj.position.y = proc.h / 2;
+        const g = new THREE.Group(); g.add(obj); obj = g;
+      }
+    } else {
+      const gltf = await loader.loadAsync(comp.files.model);
+      obj = gltf.scene;
+      const dark = !/^(lens_|mcmaster_|nmb_|thk_|ledex_)/.test(comp.id);
+      obj.traverse(o => {
+        if (!o.isMesh) return;
+        o.castShadow = true; o.receiveShadow = true;
+        const fix = m => {
+          if (m.color && isDefaultSW(m.color)) return dark ? MAT.anod : MAT.alu;
+          if (comp.id.startsWith('lens_')) return new THREE.MeshPhysicalMaterial({ color: 0xbfe3ff, transmission: 0.6, roughness: 0.05, thickness: 3, transparent: true, opacity: 0.75 });
+          return m;
+        };
+        o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material);
+      });
+    }
+    const rot = comp.orient?.rot_deg || [0, 0, 0];
+    const inner = new THREE.Group(); inner.add(obj);
+    inner.rotation.set(THREE.MathUtils.degToRad(rot[0]), THREE.MathUtils.degToRad(rot[1]), THREE.MathUtils.degToRad(rot[2]), 'XYZ');
+    const tiltG = new THREE.Group(); tiltG.add(inner); tiltG.rotation.x = tilt * Math.PI / 2;
+    tiltG.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(tiltG);
+    let bottom;
+    const ab = comp.anchors?.bottom;
+    if (Array.isArray(ab) && tilt === 0) bottom = new THREE.Vector3(...ab).applyEuler(inner.rotation);
+    else bottom = new THREE.Vector3((box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2);
+    const wrap = new THREE.Group(); wrap.add(tiltG); tiltG.position.copy(bottom).negate();
+    let top = null;
+    const at = comp.anchors?.top;
+    if (at) top = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2).sub(bottom);
+    const size = box.getSize(new THREE.Vector3());
+    return { proto: wrap, top, size };
+  })();
+  modelCache.set(key, p);
+  return p;
+}
+
+// ---------------------------------------------------------------- scene build from state
+const groups = new Map(); // uid -> THREE.Group
+let buildToken = 0;
+async function rebuild() {
+  const token = ++buildToken;
+  const prepared = new Map();
+  await Promise.all(state.parts.map(async p => {
+    const c = COMP.get(p.comp); if (!c) return;
+    prepared.set(p.uid, await prepModel(c, p.tilt || 0));
+  }));
+  if (token !== buildToken) return;
+  partsRoot.clear(); groups.clear();
+  for (const p of state.parts) {
+    const pm = prepared.get(p.uid); if (!pm) continue;
+    const g = new THREE.Group();
+    const m = pm.proto.clone(true);
+    m.traverse(o => { if (o.isMesh) o.userData.uid = p.uid; });
+    g.add(m); g.userData = { uid: p.uid, top: pm.top, size: pm.size };
+    g.rotation.y = THREE.MathUtils.degToRad(p.rot || 0);
+    groups.set(p.uid, g);
+  }
+  for (const p of state.parts) {
+    const g = groups.get(p.uid); if (!g) continue;
+    const parent = p.parent && groups.get(p.parent);
+    if (parent && parent.userData.top) {
+      g.position.copy(parent.userData.top); g.position.y += (p.off || 0);
+      parent.add(g);
+    } else {
+      p.parent = null;
+      g.position.set(p.x || 0, 0, p.z || 0);
+      partsRoot.add(g);
+    }
+  }
+  buildCovers();
+  updateSelection();
+  renderBOM();
+  save();
+}
+
+// ---------------------------------------------------------------- history / persistence
+const snapshot = () => JSON.stringify(state);
+function commit() { undoStack.push(lastSnap); if (undoStack.length > 100) undoStack.shift(); redoStack.length = 0; lastSnap = snapshot(); rebuild(); }
+let lastSnap = snapshot();
+function undo() { if (!undoStack.length) return; redoStack.push(snapshot()); state = JSON.parse(undoStack.pop()); lastSnap = snapshot(); afterRestore(); }
+function redo() { if (!redoStack.length) return; undoStack.push(snapshot()); state = JSON.parse(redoStack.pop()); lastSnap = snapshot(); afterRestore(); }
+async function afterRestore() {
+  if (!board || board.meta.id !== state.board) await loadBoard(state.board);
+  uidSeq = Math.max(1, ...state.parts.map(p => p.uid + 1));
+  if (!state.parts.find(p => p.uid === selected)) selected = null;
+  rebuild(); renderInspector();
+}
+function save() { try { localStorage.setItem(STORE, snapshot()); } catch (e) { } }
+function restore() {
+  try { const s = JSON.parse(localStorage.getItem(STORE) || 'null'); if (s && s.board && Array.isArray(s.parts)) state = Object.assign({ covers: [] }, s); } catch (e) { }
+  state.parts = state.parts.filter(p => COMP.has(p.comp));
+  if (!BOARD.has(state.board)) state.board = DEFAULT_BOARD;
+  uidSeq = Math.max(1, ...state.parts.map(p => p.uid + 1));
+  lastSnap = snapshot();
+}
+
+// ---------------------------------------------------------------- camera views
+function frame(view = 'iso') {
+  if (!board) return;
+  const S = Math.max(board.W, board.L);
+  const d = S * 1.9;
+  const t = new THREE.Vector3(0, 0, 0);
+  const pos = view === 'top' ? new THREE.Vector3(0, d * 1.25, 0.001) : view === 'front' ? new THREE.Vector3(0, S * 0.18, d * 1.05) : new THREE.Vector3(d * 0.62, d * 0.62, d * 0.75);
+  camera.position.copy(pos); controls.target.copy(t); camera.near = Math.max(0.5, S / 800); camera.far = S * 30; camera.updateProjectionMatrix(); controls.update();
+}
+$$('[data-view]').forEach(b => b.onclick = () => frame(b.dataset.view));
+
+// ---------------------------------------------------------------- picking & dragging
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2();
+const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+function setNdc(e) { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
+function planeHit() { const v = new THREE.Vector3(); return ray.ray.intersectPlane(plane, v) ? v : null; }
+function pickPart(exclude) {
+  const hits = ray.intersectObjects(partsRoot.children, true);
+  for (const h of hits) { const uid = h.object.userData.uid; if (uid != null && !(exclude && exclude.has(uid))) return { uid, point: h.point }; }
+  return null;
+}
+const subtree = uid => { const s = new Set([uid]); let grow = true; while (grow) { grow = false; for (const p of state.parts) if (p.parent && s.has(p.parent) && !s.has(p.uid)) { s.add(p.uid); grow = true; } } return s; };
+const partOf = uid => state.parts.find(p => p.uid === uid);
+const childOf = uid => state.parts.find(p => p.parent === uid);
+
+let drag = null; // {uid, ghost, target, startX, startY, moved, newComp}
+function snapTarget(e, excl) {
+  // 1) stacking onto a part that offers a free top anchor
+  const hit = pickPart(excl);
+  if (hit && !e.altKey) {
+    let uid = hit.uid;
+    // climb to the top-most free anchor in that stack
+    for (let guard = 0; guard < 20; guard++) {
+      const g = groups.get(uid); const c = childOf(uid);
+      if (g?.userData.top && (!c || excl.has(c.uid))) return { type: 'stack', parent: uid };
+      if (c && !excl.has(c.uid)) { uid = c.uid; continue; }
+      break;
+    }
+  }
+  const p = planeHit(); if (!p) return null;
+  if (!e.altKey) {
+    const h = nearestHole(p.x, p.z, Math.max(6, (board?.pitch || 25) * 0.75));
+    if (h) return { type: 'hole', x: h.x, z: h.z };
+  }
+  return { type: 'free', x: p.x, z: p.z };
+}
+function placeGhost(g, t) {
+  if (!t) return;
+  if (t.type === 'stack') {
+    const pg = groups.get(t.parent); const wp = pg.localToWorld(pg.userData.top.clone());
+    g.position.copy(wp);
+    snapRing.visible = true; snapRing.position.set(wp.x, wp.y + 0.2, wp.z);
+    status(`Stack on ${COMP.get(partOf(t.parent).comp).part_number}`);
+  } else {
+    g.position.set(t.x, 0, t.z);
+    snapRing.visible = t.type === 'hole'; snapRing.position.set(t.x, 0.2, t.z);
+    status(t.type === 'hole' ? `Hole at X ${fmt(t.x + board.W / 2)} · Y ${fmt(t.z + board.L / 2)} mm` : (onBoard(t.x, t.z) ? 'Free placement' : 'Off the breadboard'));
+  }
+}
+function status(s) { $('#status').textContent = s || ''; }
+
+renderer.domElement.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  setNdc(e);
+  if (tool) { coverClick(e); return; }
+  const hit = pickPart();
+  if (hit) {
+    select(hit.uid);
+    const g = groups.get(hit.uid);
+    drag = { uid: hit.uid, startX: e.clientX, startY: e.clientY, moved: false, excl: subtree(hit.uid), g };
+    controls.enabled = false;
+    renderer.domElement.setPointerCapture(e.pointerId);
+  } else {
+    const ci = pickCover(); if (ci != null) { selectCover(ci); return; }
+    select(null);
+  }
+});
+renderer.domElement.addEventListener('pointermove', e => {
+  setNdc(e);
+  if (tool) { coverMove(e); return; }
+  if (!drag) return;
+  if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 4) return;
+  if (!drag.moved) { // detach to world for preview
+    drag.moved = true;
+    const g = drag.g; const wq = new THREE.Quaternion(); g.getWorldQuaternion(wq);
+    partsRoot.attach(g); drag.ghostRot = g.rotation.y;
+  }
+  drag.target = snapTarget(e, drag.excl);
+  placeGhost(drag.g, drag.target);
+});
+renderer.domElement.addEventListener('pointerup', e => {
+  controls.enabled = true; snapRing.visible = false;
+  if (!drag) return;
+  const d = drag; drag = null;
+  if (!d.moved || !d.target) { if (d.moved) rebuild(); status(''); return; }
+  const p = partOf(d.uid); const t = d.target;
+  if (t.type === 'stack') { p.parent = t.parent; p.off = 0; }
+  else { if (!onBoard(t.x, t.z)) { rebuild(); status('Dropped outside the breadboard — move cancelled'); return; } p.parent = null; p.x = t.x; p.z = t.z; }
+  status(''); commit(); renderInspector();
+});
+
+// drag from library
+const dropTypes = 'application/x-oss-comp';
+stage.addEventListener('dragover', e => {
+  if (!e.dataTransfer.types.includes(dropTypes)) return;
+  e.preventDefault(); setNdc(e);
+  const t = snapTarget(e, new Set());
+  if (t) { snapRing.visible = t.type !== 'free'; snapRing.position.set(t.x ?? 0, 0.2, t.z ?? 0); if (t.type === 'stack') { const pg = groups.get(t.parent); const wp = pg.localToWorld(pg.userData.top.clone()); snapRing.position.set(wp.x, wp.y + 0.2, wp.z); } }
+});
+stage.addEventListener('dragleave', () => snapRing.visible = false);
+stage.addEventListener('drop', e => {
+  const id = e.dataTransfer.getData(dropTypes); if (!id) return;
+  e.preventDefault(); setNdc(e); snapRing.visible = false;
+  const t = snapTarget(e, new Set());
+  addPart(id, t);
+});
+function addPart(id, t) {
+  const c = COMP.get(id); if (!c) return;
+  const p = { uid: uidSeq++, comp: id, x: 0, z: 0, rot: 0, tilt: 0, parent: null, off: 0 };
+  if (t?.type === 'stack') p.parent = t.parent;
+  else if (t && onBoard(t.x, t.z)) { p.x = t.x; p.z = t.z; }
+  else { // first free hole near the centre
+    const used = new Set(state.parts.filter(q => !q.parent).map(q => fmt(q.x) + ',' + fmt(q.z)));
+    const sorted = [...board.holes].sort((a, b) => (a.x ** 2 + a.z ** 2) - (b.x ** 2 + b.z ** 2));
+    const h = sorted.find(h => !used.has(fmt(h.x) + ',' + fmt(h.z))) || { x: 0, z: 0 };
+    p.x = h.x; p.z = h.z;
+  }
+  state.parts.push(p); selected = p.uid; commit(); renderInspector();
+}
+
+// ---------------------------------------------------------------- selection & editing
+function select(uid) { selected = uid; if (uid != null) selCover = null; updateSelection(); renderInspector(); buildCovers(); }
+function updateSelection() {
+  const g = selected != null && groups.get(selected);
+  if (g) { selBox.box.setFromObject(g.children[0]); selBox.visible = true; } else selBox.visible = false;
+}
+function rotate(step) { const p = partOf(selected); if (!p) return; p.rot = (((p.rot || 0) + step) % 360 + 360) % 360; commit(); renderInspector(); }
+function tilt() { const p = partOf(selected); if (!p) return; p.tilt = ((p.tilt || 0) + 1) % 4; commit(); renderInspector(); }
+function slide(dy) {
+  const p = partOf(selected); if (!p || !p.parent) return;
+  const pg = groups.get(p.parent); const h = pg?.userData.top?.y || 0;
+  p.off = Math.max(-h + 2, Math.min(0, (p.off || 0) + dy)); commit(); renderInspector();
+}
+function del() {
+  if (selected == null) { if (selCover != null) { state.covers.splice(selCover, 1); selCover = null; commit(); renderCovers(); } return; }
+  const s = subtree(selected); state.parts = state.parts.filter(p => !s.has(p.uid)); selected = null; commit(); renderInspector();
+}
+function duplicate() {
+  const p = partOf(selected); if (!p) return;
+  const s = [...subtree(p.uid)].map(partOf); const map = new Map();
+  for (const q of s) map.set(q.uid, uidSeq++);
+  let nx = p.x, nz = p.z;
+  if (!p.parent) { const h = nearestHole(p.x + board.pitch * 2, p.z, board.pitch * 3) || { x: p.x + board.pitch * 2, z: p.z }; nx = h.x; nz = h.z; }
+  for (const q of s) state.parts.push({ ...q, uid: map.get(q.uid), parent: q.uid === p.uid ? null : map.get(q.parent), x: q.uid === p.uid ? nx : q.x, z: q.uid === p.uid ? nz : q.z });
+  if (p.parent) { const n = state.parts.find(q => q.uid === map.get(p.uid)); n.parent = null; n.x = nx + board.pitch * 2; n.z = nz; }
+  selected = map.get(p.uid); commit(); renderInspector();
+}
+
+addEventListener('keydown', e => {
+  if (e.target.matches('input,select,textarea')) return;
+  const k = e.key;
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
+  if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'd') { e.preventDefault(); duplicate(); return; }
+  if (tool) { if (k === 'Escape') setTool(null); if (k === 'Enter') closeContour(); return; }
+  if (k === 'r' || k === 'R') rotate(e.shiftKey ? -5 : 5);
+  else if (k === 't' || k === 'T') tilt();
+  else if (k === '[') slide(e.shiftKey ? -5 : -1);
+  else if (k === ']') slide(e.shiftKey ? 5 : 1);
+  else if (k === '{') slide(-5);
+  else if (k === '}') slide(5);
+  else if (k === 'Delete' || k === 'Backspace') del();
+  else if (k === 'Escape') { select(null); selectCover(null); }
+  else if (k === '1') frame('iso'); else if (k === '2') frame('top'); else if (k === '3') frame('front');
+  else if (k === '?') $('#help').hidden = false;
+});
+
+// ---------------------------------------------------------------- inspector
+function renderInspector() {
+  const el = $('#pane-inspect');
+  const p = partOf(selected);
+  if (!p) {
+    const m = board?.meta;
+    el.innerHTML = m ? `<div class="insp"><img src="${m.thumb}" alt=""><div class="v">${esc(m.vendor)} · ${esc(m.family)} · platform</div><h4>${esc(m.part_number)}</h4>
+      <p>${esc(m.description)}</p>
+      <table class="kv"><tr><td>size</td><td>${m.circular ? 'Ø' + fmt(m.W) : fmt(m.W) + ' × ' + fmt(m.L)} × ${fmt(m.T)} mm</td></tr><tr><td>thread / pitch</td><td>${esc(m.thread)} on ${fmt(m.pitch)} mm</td></tr>
+      <tr><td>tapped holes</td><td>${m.taps}</td></tr><tr><td>counterbores</td><td>${m.cbores}</td></tr>${m.microlock ? `<tr><td>microlock</td><td>${esc(m.microlock)}</td></tr>` : ''}</table>
+      ${m.notes ? `<p class="note">${esc(m.notes)}</p>` : ''}<p><a href="${m.url}" target="_blank" rel="noopener">Vendor page ↗</a></p>
+      <p class="muted small">Select a part to edit it. Choose another platform in the Newport / Thorlabs boards tabs.</p></div>` : '';
+    return;
+  }
+  const c = COMP.get(p.comp);
+  const spec = Object.entries(c.specs || {}).map(([k, v]) => `<tr><td>${esc(k.replace(/_/g, ' '))}</td><td>${esc(v)}</td></tr>`).join('');
+  const pos = p.parent ? `on ${esc(COMP.get(partOf(p.parent)?.comp)?.part_number)} · ${fmt(-(p.off || 0))} mm down` : `X ${fmt(p.x + board.W / 2)} · Y ${fmt(p.z + board.L / 2)} mm`;
+  el.innerHTML = `<div class="insp">${thumbHtml(c)}<div class="v">${esc(c.vendor)} · ${esc(c.category)}${c.price_usd ? ' · $' + c.price_usd : ''}</div>
+    <h4>${esc(c.part_number)}</h4><div class="nm">${esc(c.name)}</div>
+    <div class="row"><button id="iRotL">⟲ −5°</button><button id="iRotR">⟳ +5°</button><button id="iTilt">Tilt 90°</button></div>
+    <div class="row"><button id="iDup">Duplicate</button><button id="iDel">Delete</button>${p.parent ? '<button id="iUp">▲ 1 mm</button><button id="iDn">▼ 1 mm</button>' : ''}</div>
+    <table class="kv"><tr><td>position</td><td>${pos}</td></tr><tr><td>rotation</td><td>${p.rot || 0}°${p.tilt ? ' · tilt ' + p.tilt * 90 + '°' : ''}</td></tr></table>
+    <p>${esc(c.description)}</p><table class="kv">${spec}</table>${c.notes ? `<p class="note">${esc(c.notes)}</p>` : ''}
+    ${c.url ? `<p><a href="${c.url}" target="_blank" rel="noopener">Vendor page ↗</a></p>` : ''}</div>`;
+  $('#iRotL').onclick = () => rotate(-5); $('#iRotR').onclick = () => rotate(5); $('#iTilt').onclick = tilt;
+  $('#iDup').onclick = duplicate; $('#iDel').onclick = del;
+  if (p.parent) { $('#iUp').onclick = () => slide(1); $('#iDn').onclick = () => slide(-1); }
+}
+function thumbHtml(c) { return c.files?.thumb ? `<img src="${c.files.thumb}" alt="">` : `<img src="${procThumb(c)}" alt="">`; }
+function procThumb(c) {
+  const p = c.files?.procedural || {}; const h = Math.min(80, (p.h || 50) * 0.7), w = Math.min(46, (p.d || 25) * 1.4);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#7d838a"/><stop offset=".45" stop-color="#e4e7ea"/><stop offset="1" stop-color="#8a9097"/></linearGradient></defs><rect x="${50 - w / 2}" y="${88 - h}" width="${w}" height="${h}" fill="url(#g)"/><ellipse cx="50" cy="${88 - h}" rx="${w / 2}" ry="${w / 6}" fill="#cfd3d7"/><ellipse cx="50" cy="88" rx="${w / 2}" ry="${w / 6}" fill="#8a9097"/></svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+// ---------------------------------------------------------------- BOM
+function bomRows() {
+  const rows = new Map();
+  const add = (key, o) => { const r = rows.get(key) || { ...o, qty: 0 }; r.qty++; rows.set(key, r); };
+  if (board) { const m = board.meta; add('B:' + m.id, { vendor: m.vendor, pn: m.part_number, name: `${m.family}, ${m.circular ? 'Ø' + fmt(m.W) : fmt(m.W) + '×' + fmt(m.L)}×${fmt(m.T)} mm`, price: null, url: m.url }); }
+  for (const p of state.parts) { const c = COMP.get(p.comp); add(c.id, { vendor: c.vendor, pn: c.part_number, name: c.name, price: c.price_usd, url: c.url }); }
+  return [...rows.values()];
+}
+function renderBOM() {
+  const rows = bomRows(); let total = 0, unknown = 0;
+  const tr = rows.map(r => { const t = r.price ? r.price * r.qty : null; if (t) total += t; else unknown++;
+    return `<tr><td>${r.url ? `<a href="${r.url}" target="_blank" rel="noopener">${esc(r.pn)}</a>` : esc(r.pn)}<div class="muted small">${esc(r.vendor)} · ${esc(r.name)}</div></td><td class="n">${r.qty}</td><td class="n">${r.price ? '$' + r.price : '—'}</td><td class="n">${t ? '$' + t.toFixed(0) : '—'}</td></tr>`; }).join('');
+  $('#bomTable').innerHTML = `<table class="bom"><thead><tr><th>Part</th><th class="n">Qty</th><th class="n">Unit</th><th class="n">Total</th></tr></thead><tbody>${tr}</tbody>
+    <tfoot><tr><td>Total (known prices)</td><td></td><td></td><td class="n">$${total.toFixed(0)}</td></tr></tfoot></table>
+    ${unknown ? `<p class="muted small">${unknown} line(s) without a catalog price — check the vendor page.</p>` : ''}<p class="muted small">Prices are list prices captured from vendor pages and may be out of date.</p>`;
+}
+$('#bomCsv').onclick = () => {
+  const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
+  const lines = [['Vendor', 'Part number', 'Description', 'Qty', 'Unit price USD', 'Line total USD', 'URL'].map(q).join(',')];
+  for (const r of bomRows()) lines.push([r.vendor, r.pn, r.name, r.qty, r.price ?? '', r.price ? r.price * r.qty : '', r.url ?? ''].map(q).join(','));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], { type: 'text/csv' })); a.download = 'optical-setup-BOM.csv'; a.click();
+};
+
+// ---------------------------------------------------------------- covers
+let tool = null, draft = null; // draft: {pts:[{x,z}], cur:{x,z}, start}
+let newH = 75;
+const WALL = 4;
+$$('#coverH button').forEach(b => b.onclick = () => { $$('#coverH button').forEach(x => x.classList.toggle('on', x === b)); newH = +b.dataset.h; if (selCover != null) { state.covers[selCover].h = newH; commit(); renderCovers(); } });
+$('#toolRect').onclick = () => setTool(tool === 'rect' ? null : 'rect');
+$('#toolPoly').onclick = () => setTool(tool === 'poly' ? null : 'poly');
+$('#coverShow').onchange = e => coverGroup.visible = e.target.checked;
+function setTool(t) {
+  tool = t; draft = null; drawDraft(); if (!t) { status(''); snapRing.visible = false; }
+  $('#toolRect').classList.toggle('on', t === 'rect'); $('#toolPoly').classList.toggle('on', t === 'poly');
+  $('#toolHelp').textContent = t === 'rect' ? 'Click the first corner, then the opposite corner.' : t === 'poly' ? 'Click points around the area; click the first point (or press Enter) to close. Esc cancels.' : '';
+  controls.enableRotate = !t; renderer.domElement.style.cursor = t ? 'crosshair' : '';
+  if (t) { select(null); }
+}
+function gridSnap(p) {
+  if (!board) return p;
+  const s = board.pitch / 2;
+  let x = board.minX + Math.round((p.x - board.minX) / s) * s, z = board.minZ + Math.round((p.z - board.minZ) / s) * s;
+  x = Math.max(-board.W / 2, Math.min(board.W / 2, x)); z = Math.max(-board.L / 2, Math.min(board.L / 2, z));
+  return { x, z };
+}
+function coverClick(e) {
+  const h = planeHit(); if (!h) return; const p = gridSnap(h);
+  if (tool === 'rect') {
+    if (!draft) { draft = { pts: [p], cur: p }; }
+    else {
+      const a = draft.pts[0]; if (Math.abs(a.x - p.x) < 1 || Math.abs(a.z - p.z) < 1) return;
+      addCover([{ x: a.x, z: a.z }, { x: p.x, z: a.z }, { x: p.x, z: p.z }, { x: a.x, z: p.z }]);
+    }
+  } else if (tool === 'poly') {
+    if (!draft) draft = { pts: [p], cur: p };
+    else {
+      const f = draft.pts[0];
+      if (draft.pts.length >= 3 && Math.hypot(p.x - f.x, p.z - f.z) < board.pitch * 0.3) { closeContour(); return; }
+      const l = draft.pts[draft.pts.length - 1]; if (Math.hypot(p.x - l.x, p.z - l.z) < 1) return;
+      draft.pts.push(p);
+    }
+  }
+  drawDraft();
+}
+function coverMove() { if (!draft) { const h = planeHit(); if (h) { const p = gridSnap(h); snapRing.visible = true; snapRing.position.set(p.x, 0.2, p.z); } return; } const h = planeHit(); if (!h) return; draft.cur = gridSnap(h); snapRing.visible = true; snapRing.position.set(draft.cur.x, 0.2, draft.cur.z); drawDraft(); }
+function closeContour() { if (tool === 'poly' && draft && draft.pts.length >= 3) addCover(draft.pts.slice()); }
+function addCover(pts) {
+  if (polyArea(pts) < 0) pts.reverse();
+  state.covers.push({ pts: pts.map(p => [p.x, p.z]), h: newH });
+  selCover = state.covers.length - 1; draft = null; setTool(null); snapRing.visible = false; status(''); commit(); renderCovers();
+  sideTab('cover');
+}
+let draftLine = null;
+function drawDraft() {
+  if (draftLine) { overlay.remove(draftLine); draftLine.geometry.dispose(); draftLine = null; }
+  if (!draft) return;
+  let pts;
+  if (tool === 'rect') { const a = draft.pts[0], b = draft.cur; pts = [a, { x: b.x, z: a.z }, b, { x: a.x, z: b.z }, a]; }
+  else pts = [...draft.pts, draft.cur];
+  draftLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(p.x, 0.5, p.z))), MAT.draft);
+  draftLine.renderOrder = 11; overlay.add(draftLine);
+  if (tool === 'rect') status(`${fmt(Math.abs(draft.cur.x - draft.pts[0].x))} × ${fmt(Math.abs(draft.cur.z - draft.pts[0].z))} mm`);
+  else status(`${draft.pts.length} point(s) — perimeter ${fmt(perimeter([...draft.pts, draft.cur], false))} mm`);
+}
+const polyArea = pts => { let a = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p.x * q.z - q.x * p.z; } return a / 2; };
+const perimeter = (pts, closed = true) => { let s = 0; const n = closed ? pts.length : pts.length - 1; for (let i = 0; i < n; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; s += Math.hypot(q.x - p.x, q.z - p.z); } return s; };
+function insetPoly(pts, d) { // pts CCW (in x,z with polyArea>0) -> inset by d
+  const n = pts.length, out = [];
+  for (let i = 0; i < n; i++) {
+    const a = pts[(i - 1 + n) % n], b = pts[i], c = pts[(i + 1) % n];
+    const e1 = new THREE.Vector2(b.x - a.x, b.z - a.z).normalize(), e2 = new THREE.Vector2(c.x - b.x, c.z - b.z).normalize();
+    const n1 = new THREE.Vector2(-e1.y, e1.x), n2 = new THREE.Vector2(-e2.y, e2.x); // left normals point inward for CCW
+    const m = n1.clone().add(n2); const len = m.length();
+    if (len < 1e-6) { out.push({ x: b.x + n1.x * d, z: b.z + n1.y * d }); continue; }
+    m.divideScalar(len); const k = d / Math.max(0.25, m.dot(n1));
+    out.push({ x: b.x + m.x * k, z: b.z + m.y * k });
+  }
+  return out;
+}
+function shapeFrom(pts) { const s = new THREE.Shape(); pts.forEach((p, i) => i ? s.lineTo(p.x, -p.z) : s.moveTo(p.x, -p.z)); s.closePath(); return s; }
+function buildCovers() {
+  coverGroup.clear();
+  state.covers.forEach((cv, i) => {
+    const pts = cv.pts.map(([x, z]) => ({ x, z })); const inner = insetPoly(pts, WALL);
+    const mat = i === selCover ? MAT.coverSel : MAT.coverWall;
+    const wallShape = shapeFrom(pts); const hole = new THREE.Path(); inner.slice().reverse().forEach((p, k) => k ? hole.lineTo(p.x, -p.z) : hole.moveTo(p.x, -p.z)); hole.closePath(); wallShape.holes.push(hole);
+    const wall = new THREE.Mesh(new THREE.ExtrudeGeometry(wallShape, { depth: cv.h - WALL, bevelEnabled: false }), mat); wall.rotation.x = -Math.PI / 2;
+    const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(shapeFrom(pts), { depth: WALL, bevelEnabled: false }), mat); roof.rotation.x = -Math.PI / 2; roof.position.y = cv.h - WALL;
+    const g = new THREE.Group(); g.add(wall, roof); g.userData.cover = i;
+    [wall, roof].forEach(m => { m.userData.cover = i; m.renderOrder = 5; });
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(wall.geometry, 30), MAT.coverEdge); edges.rotation.x = -Math.PI / 2; g.add(edges);
+    const e2 = new THREE.LineSegments(new THREE.EdgesGeometry(roof.geometry, 30), MAT.coverEdge); e2.rotation.x = -Math.PI / 2; e2.position.y = cv.h - WALL; g.add(e2);
+    coverGroup.add(g);
+  });
+  renderCovers();
+}
+function pickCover() { if (!coverGroup.visible) return null; const h = ray.intersectObjects(coverGroup.children, true).find(x => x.object.userData.cover != null); return h ? h.object.userData.cover : null; }
+function selectCover(i) { selCover = i; if (i != null) { selected = null; updateSelection(); renderInspector(); sideTab('cover'); const h = state.covers[i].h; $$('#coverH button').forEach(b => b.classList.toggle('on', +b.dataset.h === h)); newH = h; } buildCovers(); }
+function pointInPoly(x, z, pts) { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, zi] = pts[i], [xj, zj] = pts[j]; if ((zi > z) !== (zj > z) && x < (xj - xi) * (z - zi) / (zj - zi) + xi) c = !c; } return c; }
+function renderCovers() {
+  const el = $('#coverList');
+  el.innerHTML = state.covers.map((cv, i) => {
+    const pts = cv.pts.map(([x, z]) => ({ x, z }));
+    const xs = cv.pts.map(p => p[0]), zs = cv.pts.map(p => p[1]);
+    const w = Math.max(...xs) - Math.min(...xs), l = Math.max(...zs) - Math.min(...zs);
+    // parts that poke through the roof
+    let tall = 0;
+    for (const [uid, g] of groups) { if (partOf(uid)?.parent) continue; const b = new THREE.Box3().setFromObject(g); const cx = (b.min.x + b.max.x) / 2, cz = (b.min.z + b.max.z) / 2; if (pointInPoly(cx, cz, cv.pts) && b.max.y > cv.h - WALL) tall++; }
+    return `<div class="cov ${i === selCover ? 'cur' : ''}" data-i="${i}"><b>Cover ${i + 1}</b> · ${cv.pts.length === 4 && Math.abs(polyArea(pts)) > w * l - 1 ? 'rectangle' : cv.pts.length + '-point contour'}
+      <div class="row"><span class="lbl">Height</span><div class="seg">${[75, 150, 225].map(h => `<button data-h="${h}" class="${h === cv.h ? 'on' : ''}">${h}</button>`).join('')}</div><span class="unit">mm</span></div>
+      <div class="muted small">Footprint ${fmt(w)} × ${fmt(l)} mm · area ${fmt(Math.abs(polyArea(pts)) / 100)} cm² · perimeter ${fmt(perimeter(pts))} mm · walls ${WALL} mm</div>
+      ${tall ? `<div class="warn">${tall} part(s) inside are taller than the cover</div>` : ''}
+      <div class="row"><button data-act="sel">Select</button><button data-act="del">Delete</button></div></div>`;
+  }).join('') || '<p class="muted small">No covers yet.</p>';
+  $$('.cov', el).forEach(d => {
+    const i = +d.dataset.i;
+    $$('.seg button', d).forEach(b => b.onclick = () => { state.covers[i].h = +b.dataset.h; selCover = i; commit(); });
+    d.querySelector('[data-act=sel]').onclick = () => selectCover(i);
+    d.querySelector('[data-act=del]').onclick = () => { state.covers.splice(i, 1); selCover = null; commit(); };
+  });
+}
+
+// ---------------------------------------------------------------- side tabs / misc UI
+function sideTab(t) { $$('#sideTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + t)); }
+$$('#sideTabs button').forEach(b => b.onclick = () => sideTab(b.dataset.tab));
+$('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
+$('#btnClear').onclick = () => { if (!state.parts.length && !state.covers.length) return; state.parts = []; state.covers = []; selected = null; selCover = null; commit(); renderInspector(); };
+$('#btnHelp').onclick = () => $('#help').hidden = false; $('#helpClose').onclick = () => $('#help').hidden = true;
+$('#help').onclick = e => { if (e.target.id === 'help') $('#help').hidden = true; };
+
+// ---------------------------------------------------------------- library sidebar
+let libTab = 'components';
+function renderLib() {
+  const q = $('#libSearch').value.trim().toLowerCase(); const f = $('#libFilter').value; const grid = $('#libGrid');
+  let html = '';
+  if (libTab === 'components') {
+    const items = LIB.components.filter(c => c.role !== 'baseplate' && (!f || c.category === f) && (c.part_number + ' ' + c.name + ' ' + c.vendor).toLowerCase().includes(q));
+    const cats = [...new Set(items.map(c => c.category))];
+    for (const cat of cats) {
+      html += `<div class="libcat">${esc(cat)}</div>`;
+      html += items.filter(c => c.category === cat).map(c => `<div class="item" draggable="true" data-comp="${c.id}" title="${esc(c.name)}">${thumbHtml(c).replace('<img', '<img loading="lazy"')}<div class="pn">${esc(c.part_number)}</div><div class="nm">${esc(c.vendor)} · ${esc(c.name)}</div></div>`).join('');
+    }
+    $('#libHint').textContent = 'Drag a part onto the breadboard (or onto a post to stack it), or click to add it.';
+  } else {
+    const items = BOARDS.boards.filter(b => b.vendor === libTab && (!f || (f === 'metric' || f === 'imperial' ? b.system === f : b.family === f)) && (b.part_number + ' ' + b.family + ' ' + b.W + 'x' + b.L).toLowerCase().includes(q));
+    html = items.map(b => `<div class="item ${board?.meta.id === b.id ? 'cur' : ''}" data-board="${b.id}" title="${esc(b.family)}"><img loading="lazy" src="${b.thumb}" alt=""><div class="pn">${esc(b.part_number)}</div><div class="nm">${b.circular ? 'Ø' + fmt(b.W) : fmt(b.W) + ' × ' + fmt(b.L)} × ${fmt(b.T)} mm · ${esc(b.thread)}</div></div>`).join('');
+    $('#libHint').textContent = `${items.length} boards — click one to use it as the platform.`;
+  }
+  grid.innerHTML = html || '<p class="muted small">Nothing matches.</p>';
+  $$('.item[data-comp]', grid).forEach(el => {
+    el.ondragstart = e => { e.dataTransfer.setData(dropTypes, el.dataset.comp); e.dataTransfer.effectAllowed = 'copy'; };
+    el.onclick = () => { const p = partOf(selected); const g = p && groups.get(p.uid); addPart(el.dataset.comp, g?.userData.top && !childOf(p.uid) ? { type: 'stack', parent: p.uid } : null); };
+  });
+  $$('.item[data-board]', grid).forEach(el => el.onclick = async () => { state.board = el.dataset.board; await loadBoard(state.board); clampParts(); commit(); frame('iso'); renderInspector(); renderLib(); });
+}
+function clampParts() { state.parts = state.parts.filter(p => p.parent || onBoard(p.x, p.z)); }
+function renderFilter() {
+  const sel = $('#libFilter');
+  if (libTab === 'components') { const cats = [...new Set(LIB.components.filter(c => c.role !== 'baseplate').map(c => c.category))]; sel.innerHTML = '<option value="">All categories</option>' + cats.map(c => `<option>${esc(c)}</option>`).join(''); }
+  else { const fams = [...new Set(BOARDS.boards.filter(b => b.vendor === libTab).map(b => b.family))]; sel.innerHTML = '<option value="">All families</option><option value="metric">Metric only</option><option value="imperial">Imperial only</option>' + fams.map(c => `<option>${esc(c)}</option>`).join(''); }
+}
+$$('#libTabs button').forEach(b => b.onclick = () => { libTab = b.dataset.tab; $$('#libTabs button').forEach(x => x.classList.toggle('on', x === b)); $('#libSearch').value = ''; renderFilter(); renderLib(); });
+$('#libSearch').oninput = renderLib; $('#libFilter').onchange = renderLib;
+
+// ---------------------------------------------------------------- boot
+async function boot() {
+  [LIB, BOARDS] = await Promise.all([fetch('library/library.json').then(r => r.json()), fetch('library/breadboards/index.json').then(r => r.json())]);
+  LIB.components.forEach(c => COMP.set(c.id, c)); BOARDS.boards.forEach(b => BOARD.set(b.id, b));
+  restore();
+  await loadBoard(state.board);
+  renderFilter(); renderLib(); resize(); frame('iso');
+  await rebuild(); renderInspector();
+  $('#loading').hidden = true;
+  window.OSS = { state: () => state, addPart, select, rotate, groups, loadBoard, snapshot, setTool,
+    project: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },
+    topOf: uid => { const g = groups.get(uid); return g.localToWorld(g.userData.top.clone()).toArray(); } }; // for testing / automation
+}
+boot().catch(e => { $('#loading').textContent = 'Failed to load the library: ' + e.message; console.error(e); });
+
+renderer.setAnimationLoop(() => { controls.update(); if (selBox.visible && selected != null) updateSelection(); renderer.render(scene, camera); });
