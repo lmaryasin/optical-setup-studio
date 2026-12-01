@@ -381,7 +381,35 @@ renderer.domElement.addEventListener('pointermove', e => {
   const h = nearestHole(v.x, v.z, board.pitch * 0.5);
   $('#xy').textContent = `X ${(v.x + board.W / 2).toFixed(1).padStart(6)}   Y ${(v.z + board.L / 2).toFixed(1).padStart(6)}` + (h ? `   ⌖ ${fmt(h.x + board.W / 2)}, ${fmt(h.z + board.L / 2)}` : '');
 });
-renderer.domElement.addEventListener('pointerleave', () => $('#xy').textContent = 'X —   Y —');
+renderer.domElement.addEventListener('pointerleave', () => { $('#xy').textContent = 'X —   Y —'; setHover(null); });
+
+// ---------------------------------------------------------------- hover callouts
+const callout = document.createElement('div'); callout.className = 'callout'; callout.hidden = true; stage.appendChild(callout);
+let hoverUid = null, hoverTimer = 0;
+const shortText = (t, n = 64) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1).replace(/[\s,;·–-]+\S*$/, '') + '…' : t; };
+function setHover(uid) {
+  if (uid === hoverUid) return;
+  hoverUid = uid; clearTimeout(hoverTimer);
+  if (uid == null) { callout.hidden = true; callout.classList.remove('in'); return; }
+  const p = partOf(uid), c = p && COMP.get(p.comp); if (!c) { hoverUid = null; return; }
+  const sp = c.specs || {}, key = ['diameter', 'height', 'travel', 'wavelength', 'aperture', 'focal_length', 'envelope'].find(k => sp[k]);
+  callout.innerHTML = `<div class="cbox"><div class="cpn">${esc(c.part_number)}</div><div class="cnm">${esc(shortText(c.name))}</div>
+    <div class="cmeta">${esc(c.vendor.replace(/ \(MKS\)/, ''))} · ${esc(c.category)}${key ? ' · ' + esc(shortText(sp[key], 28)) : ''}</div></div><div class="cleader"></div>`;
+  callout.hidden = false; callout.classList.remove('in'); placeCallout();
+  hoverTimer = setTimeout(() => callout.classList.add('in'), 16);
+}
+const _cb = new THREE.Box3(), _cv = new THREE.Vector3();
+function placeCallout() {
+  if (hoverUid == null) return;
+  const g = groups.get(hoverUid); if (!g) return setHover(null);
+  _cb.setFromObject(g); _cv.set((_cb.min.x + _cb.max.x) / 2, _cb.max.y, (_cb.min.z + _cb.max.z) / 2).project(camera);
+  const r = renderer.domElement.getBoundingClientRect();
+  callout.style.transform = `translate(${((_cv.x + 1) / 2 * r.width).toFixed(1)}px, ${((1 - _cv.y) / 2 * r.height).toFixed(1)}px)`;
+}
+renderer.domElement.addEventListener('pointermove', e => {
+  if (drag || tool || e.buttons) return setHover(null);
+  setNdc(e); const h = pickPart(); setHover(h ? h.uid : null);
+});
 
 renderer.domElement.addEventListener('pointerdown', e => {
   if (e.button !== 0) return;
@@ -772,4 +800,4 @@ async function boot() {
 }
 boot().catch(e => { $('#loading').textContent = 'Failed to load the library: ' + e.message; console.error(e); });
 
-renderer.setAnimationLoop(() => { controls.update(); if (selBox.visible && selected != null) updateSelection(); renderer.render(scene, camera); });
+renderer.setAnimationLoop(() => { controls.update(); if (selBox.visible && selected != null) updateSelection(); if (hoverUid != null) placeCallout(); renderer.render(scene, camera); });
