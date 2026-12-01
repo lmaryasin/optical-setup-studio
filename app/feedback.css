@@ -1,0 +1,32 @@
+/* Optical Setup Studio — tester feedback button + dialog (uses the theme variables from style.css) */
+.fb-btn{display:inline-flex;align-items:center;gap:6px;font:500 11.5px var(--mono);letter-spacing:.04em;padding:5px 10px;border-color:var(--navy);color:var(--navy);white-space:nowrap}
+.fb-btn:hover{background:var(--navy);color:var(--on-accent)}
+.fb-btn svg{width:14px;height:14px;flex:none}
+.fb-card{width:min(560px,94vw);max-width:none;display:grid;gap:10px}
+.fb-card h2{margin-bottom:0}
+.fb-intro{margin:0;font-size:12.5px;color:var(--mute);line-height:1.5}
+.fb-types{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.fb-types legend{font:500 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint);margin-bottom:6px;padding:0}
+.fb-types label{position:relative;cursor:pointer}
+.fb-types input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.fb-types span{display:inline-block;padding:5px 10px;border:1px solid var(--line);border-radius:var(--r);font-size:12px;background:var(--white);color:var(--ink)}
+.fb-types input:checked+span{background:var(--navy);border-color:var(--navy);color:var(--on-accent)}
+.fb-types input:focus-visible+span{outline:2px solid var(--navy2);outline-offset:1px}
+.fb-field{display:grid;gap:4px;font:500 9.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.fb-field[hidden]{display:none}
+.fb-opt{text-transform:none;letter-spacing:0;font-family:var(--sans)}
+.fb-field input,.fb-field textarea{font:13px var(--sans);letter-spacing:0;text-transform:none;color:var(--ink);background:var(--white);border:1px solid var(--line);border-radius:var(--r);padding:6px 9px;width:100%}
+.fb-field textarea{resize:vertical;min-height:110px;line-height:1.45}
+.fb-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fb-check{display:flex;gap:7px;align-items:flex-start;font-size:12px;color:var(--mute)}
+.fb-hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.fb-status{margin:0;min-height:18px;font-size:12.5px;color:var(--mute)}
+.fb-status.ok{color:var(--ok);font-weight:600}
+.fb-status.err{color:var(--sig);font-weight:600}
+.fb-status a{color:inherit}
+.fb-actions{display:flex;justify-content:flex-end;gap:8px;padding-top:10px;border-top:1px solid var(--line)}
+.fb-actions button{padding:6px 14px}
+.fb-actions button:disabled{opacity:.5;cursor:default}
+.fb-card.sent .fb-types,.fb-card.sent .fb-field,.fb-card.sent .fb-two,.fb-card.sent .fb-check,.fb-card.sent .fb-cancel{display:none}
+@media (max-width:560px){.fb-two{grid-template-columns:1fr}}
+@media (max-width:1180px){.fb-btn .fb-txt{display:none}}
