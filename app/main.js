@@ -321,10 +321,13 @@ async function rebuild() {
       parent.add(g);
     } else {
       p.parent = null;
-      g.position.set(p.x || 0, 0, p.z || 0);
+      g.position.set(p.x || 0, p.lift || 0, p.z || 0);
       partsRoot.add(g);
     }
   }
+  refreshHover();
+  const inspected = partOf(selected);
+  if (inspected) syncPlacement($('#pane-inspect'), inspected);
   buildCovers();
   updateSelection();
   renderBOM();
@@ -392,7 +395,7 @@ const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 function setNdc(e) { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
-function planeHit() { const v = new THREE.Vector3(); return ray.ray.intersectPlane(plane, v) ? v : null; }
+function planeHit(height = 0) { plane.constant = -height; const v = new THREE.Vector3(); return ray.ray.intersectPlane(plane, v) ? v : null; }
 function pickPart(exclude) {
   const hits = ray.intersectObjects(partsRoot.children, true);
   for (const h of hits) { const uid = h.object.userData.uid; if (uid != null && !(exclude && exclude.has(uid))) return { uid, point: h.point }; }
@@ -403,7 +406,7 @@ const partOf = uid => state.parts.find(p => p.uid === uid);
 const childOf = uid => state.parts.find(p => p.parent === uid);
 
 let drag = null; // {uid, ghost, target, startX, startY, moved, newComp}
-function snapTarget(e, excl) {
+function snapTarget(e, excl, lift = 0) {
   // 1) stacking onto a part that offers a free top anchor
   const hit = pickPart(excl);
   if (hit && !e.altKey) {
@@ -416,14 +419,14 @@ function snapTarget(e, excl) {
       break;
     }
   }
-  const p = planeHit(); if (!p) return null;
+  const p = planeHit(lift); if (!p) return null;
   if (!e.altKey) {
     const h = nearestHole(p.x, p.z, Math.max(6, (board?.pitch || 25) * 0.75));
     if (h) return { type: 'hole', x: h.x, z: h.z };
   }
   return { type: 'free', x: p.x, z: p.z };
 }
-function placeGhost(g, t) {
+function placeGhost(g, t, lift) {
   if (!t) return;
   if (t.type === 'stack') {
     const pg = groups.get(t.parent); const wp = pg.localToWorld(pg.userData.top.clone());
@@ -431,7 +434,7 @@ function placeGhost(g, t) {
     snapRing.visible = true; snapRing.position.set(wp.x, wp.y + 0.2, wp.z);
     status(`Stack on ${COMP.get(partOf(t.parent).comp).part_number}`);
   } else {
-    g.position.set(t.x, 0, t.z);
+    g.position.set(t.x, lift, t.z);
     snapRing.visible = t.type === 'hole'; snapRing.position.set(t.x, 0.2, t.z);
     status(t.type === 'hole' ? `Hole at X ${fmt(t.x + board.W / 2)} · Y ${fmt(t.z + board.L / 2)} mm` : (onBoard(t.x, t.z) ? 'Free placement' : 'Off the breadboard'));
   }
@@ -443,34 +446,110 @@ renderer.domElement.addEventListener('pointermove', e => {
   const h = nearestHole(v.x, v.z, board.pitch * 0.5);
   $('#xy').textContent = `X ${(v.x + board.W / 2).toFixed(1).padStart(6)}   Y ${(v.z + board.L / 2).toFixed(1).padStart(6)}` + (h ? `   ⌖ ${fmt(h.x + board.W / 2)}, ${fmt(h.z + board.L / 2)}` : '');
 });
-renderer.domElement.addEventListener('pointerleave', () => { $('#xy').textContent = 'X —   Y —'; setHover(null); });
+renderer.domElement.addEventListener('pointerleave', () => { $('#xy').textContent = 'X —   Y —'; scheduleHide(); });
 
-// ---------------------------------------------------------------- hover callouts
-const callout = document.createElement('div'); callout.className = 'callout'; callout.hidden = true; stage.appendChild(callout);
-let hoverUid = null, hoverTimer = 0;
+// ---------------------------------------------------------------- on-model controls
+const callout = document.createElement('div');
+callout.className = 'callout';
+callout.setAttribute('role', 'group');
+callout.hidden = true;
+stage.appendChild(callout);
+let hoverUid = null, hideTimer = 0;
 const shortText = (t, n = 64) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1).replace(/[\s,;·–-]+\S*$/, '') + '…' : t; };
-function setHover(uid) {
-  if (uid === hoverUid) return;
-  hoverUid = uid; clearTimeout(hoverTimer);
-  if (uid == null) { callout.hidden = true; callout.classList.remove('in'); return; }
-  const p = partOf(uid), c = p && COMP.get(p.comp); if (!c) { hoverUid = null; return; }
-  const sp = c.specs || {}, key = ['diameter', 'height', 'travel', 'wavelength', 'aperture', 'focal_length', 'envelope'].find(k => sp[k]);
-  callout.innerHTML = `<div class="cbox"><div class="cpn">${esc(c.part_number)}</div><div class="cnm">${esc(shortText(c.name))}</div>
-    <div class="cmeta">${esc(c.vendor.replace(/ \(MKS\)/, ''))} · ${esc(c.category)}${key ? ' · ' + esc(shortText(sp[key], 28)) : ''}</div></div><div class="cleader"></div>`;
-  callout.hidden = false; callout.classList.remove('in'); placeCallout();
-  hoverTimer = setTimeout(() => callout.classList.add('in'), 16);
+
+function hideHover() {
+  clearTimeout(hideTimer);
+  hoverUid = null;
+  callout.hidden = true;
 }
-const _cb = new THREE.Box3(), _cv = new THREE.Vector3();
-function placeCallout() {
+function scheduleHide() {
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => {
+    hideTimer = 0;
+    if (!callout.matches(':hover') && !callout.querySelector(':focus-visible')) hideHover();
+  }, 350);
+}
+function editButton(action, label, title) {
+  return `<button type="button" data-edit="${action}" aria-label="${title}" title="${title}">${label}</button>`;
+}
+function placementControls(p) {
+  const pitch = fmt(board.pitch);
+  const target = p.parent ? 'stack' : 'part';
+  return `<div class="placement" data-mounted="${Boolean(p.parent)}">
+    <div class="plan-pad" role="group" aria-label="Move ${target} on the board">
+      <span class="axis-label">XY · ${pitch} mm</span>
+      ${editButton('back', '↑', 'Move ' + target + ' one pitch in −Y')}
+      ${editButton('left', '←', 'Move ' + target + ' one pitch in −X')}
+      <span class="pad-hub" aria-hidden="true"></span>
+      ${editButton('right', '→', 'Move ' + target + ' one pitch in +X')}
+      ${editButton('front', '↓', 'Move ' + target + ' one pitch in +Y')}
+    </div>
+    <div class="lift-pad" role="group" aria-label="Height above breadboard">
+      <span class="axis-label">Height <output data-height>${fmt(mountHeight(p))} mm</output></span>
+      <div class="lift-steps">${editButton('raise', '+5', 'Raise 5 mm')}${editButton('lower', '−5', 'Lower 5 mm')}</div>
+      ${editButton('land', '↓ To board', 'Place on breadboard at the current X and Y')}
+    </div></div>`;
+}
+function editStrip() {
+  return `<div class="edit-strip">${editButton('ccw','↶ −5°','Rotate −5 degrees')}${editButton('cw','↷ +5°','Rotate +5 degrees')}${editButton('tilt','Tilt 90°','Tilt 90 degrees')}</div>
+    <div class="edit-strip">${editButton('copy','Duplicate','Duplicate part')}${editButton('delete','Delete','Delete part')}</div>`;
+}
+function syncPlacement(el, p) {
+  const output = $('[data-height]', el);
+  if (!output) return;
+  output.value = fmt(mountHeight(p)) + ' mm';
+  $('[data-edit="lower"]', el).disabled = liftOffset(p) <= minOffset(p);
+  $('[data-edit="land"]', el).disabled = !p.parent && !(p.lift > 0);
+}
+function refreshHover() {
   if (hoverUid == null) return;
-  const g = groups.get(hoverUid); if (!g) return setHover(null);
-  _cb.setFromObject(g); _cv.set((_cb.min.x + _cb.max.x) / 2, _cb.max.y, (_cb.min.z + _cb.max.z) / 2).project(camera);
-  const r = renderer.domElement.getBoundingClientRect();
-  callout.style.transform = `translate(${((_cv.x + 1) / 2 * r.width).toFixed(1)}px, ${((1 - _cv.y) / 2 * r.height).toFixed(1)}px)`;
+  const p = partOf(hoverUid);
+  if (!p) { hideHover(); return; }
+  const pad = $('.placement', callout);
+  if (pad.dataset.mounted !== String(Boolean(p.parent))) pad.outerHTML = placementControls(p);
+  syncPlacement(callout, p);
 }
+function showHover(uid, e) {
+  clearTimeout(hideTimer); hideTimer = 0;
+  if (uid === hoverUid) return;
+  const p = partOf(uid), c = p && COMP.get(p.comp);
+  if (!c) return hideHover();
+  hoverUid = uid;
+  const specs = c.specs || {};
+  const key = ['diameter', 'height', 'travel', 'wavelength', 'aperture', 'focal_length', 'envelope'].find(k => specs[k]);
+  const meta = [c.vendor.replace(/ \(MKS\)/, ''), c.category, key && shortText(specs[key], 28)].filter(Boolean).join(' · ');
+  callout.setAttribute('aria-label', c.part_number + ' model controls');
+  callout.innerHTML = `<div class="cbox"><div class="cpn">${esc(c.part_number)}</div>
+    <div class="cnm">${esc(shortText(c.name))}</div><div class="cmeta">${esc(meta)}</div>
+    ${placementControls(p)}${editStrip()}</div>`;
+  callout.hidden = false;
+  syncPlacement(callout, p);
+  const r = stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  const w = callout.offsetWidth, h = callout.offsetHeight;
+  const right = x + w + 4 <= r.width || x < r.width / 2;
+  callout.classList.toggle('opens-left', !right);
+  callout.style.left = Math.max(2, Math.min(r.width - w - 2, right ? x + 2 : x - w - 2)) + 'px';
+  callout.style.top = Math.max(3, Math.min(r.height - h - 3, y - h * 0.4)) + 'px';
+}
+callout.addEventListener('pointerenter', () => clearTimeout(hideTimer));
+callout.addEventListener('pointerleave', scheduleHide);
+callout.addEventListener('focusout', scheduleHide);
+callout.addEventListener('click', e => {
+  const button = e.target.closest('[data-edit]');
+  if (button && !button.disabled) editModel(hoverUid, button.dataset.edit);
+});
+document.addEventListener('pointerdown', e => {
+  if (!callout.contains(e.target)) hideHover();
+}, true);
+stage.addEventListener('wheel', hideHover, { passive: true });
+new ResizeObserver(hideHover).observe(stage);
 renderer.domElement.addEventListener('pointermove', e => {
-  if (drag || tool || e.buttons) return setHover(null);
-  setNdc(e); const h = pickPart(); setHover(h ? h.uid : null);
+  if (drag || tool || e.buttons) { hideHover(); return; }
+  if (e.pointerType === 'touch') return;
+  setNdc(e);
+  const hit = pickPart();
+  if (hit) showHover(hit.uid, e);
+  else if (hoverUid != null && !hideTimer) scheduleHide();
 });
 
 renderer.domElement.addEventListener('pointerdown', e => {
@@ -481,7 +560,7 @@ renderer.domElement.addEventListener('pointerdown', e => {
   if (hit) {
     select(hit.uid);
     const g = groups.get(hit.uid);
-    drag = { uid: hit.uid, startX: e.clientX, startY: e.clientY, moved: false, excl: subtree(hit.uid), g };
+    drag = { uid: hit.uid, startX: e.clientX, startY: e.clientY, moved: false, lift: partOf(hit.uid).parent ? 0 : (partOf(hit.uid).lift || 0), excl: subtree(hit.uid), g };
     controls.enabled = false;
     renderer.domElement.setPointerCapture(e.pointerId);
   } else {
@@ -499,18 +578,24 @@ renderer.domElement.addEventListener('pointermove', e => {
     const g = drag.g; const wq = new THREE.Quaternion(); g.getWorldQuaternion(wq);
     partsRoot.attach(g); drag.ghostRot = g.rotation.y;
   }
-  drag.target = snapTarget(e, drag.excl);
-  placeGhost(drag.g, drag.target);
+  drag.target = snapTarget(e, drag.excl, drag.lift);
+  placeGhost(drag.g, drag.target, drag.lift);
 });
 renderer.domElement.addEventListener('pointerup', e => {
   controls.enabled = true; snapRing.visible = false;
   if (!drag) return;
   const d = drag; drag = null;
-  if (!d.moved || !d.target) { if (d.moved) rebuild(); status(''); return; }
+  if (!d.moved) { showHover(d.uid, e); return; }
+  if (!d.target) { rebuild(); status(''); return; }
   const p = partOf(d.uid); const t = d.target;
-  if (t.type === 'stack') { p.parent = t.parent; p.off = 0; }
-  else { if (!onBoard(t.x, t.z)) { rebuild(); status('Dropped outside the breadboard — move cancelled'); return; } p.parent = null; p.x = t.x; p.z = t.z; }
+  if (t.type === 'stack') { p.parent = t.parent; p.off = 0; p.lift = 0; }
+  else { if (!onBoard(t.x, t.z)) { rebuild(); status('Dropped outside the breadboard — move cancelled'); return; } p.parent = null; p.x = t.x; p.z = t.z; p.off = 0; p.lift = d.lift; }
   status(''); commit(); renderInspector();
+});
+
+renderer.domElement.addEventListener('pointercancel', () => {
+  if (drag?.moved) rebuild();
+  drag = null; controls.enabled = true; snapRing.visible = false; status('');
 });
 
 // drag from library
@@ -550,10 +635,73 @@ function updateSelection() {
 }
 function rotate(step) { const p = partOf(selected); if (!p) return; p.rot = (((p.rot || 0) + step) % 360 + 360) % 360; commit(); renderInspector(); }
 function tilt() { const p = partOf(selected); if (!p) return; p.tilt = ((p.tilt || 0) + 1) % 4; commit(); renderInspector(); }
+// Board X/Y map to world X/Z. A root's lift and a child's offset are measured at its mounting anchor.
+function liftOffset(p) { return (p.parent ? p.off : p.lift) || 0; }
+function mountHeight(p) {
+  if (!p.parent) return p.lift || 0;
+  const parent = partOf(p.parent);
+  return (parent ? mountHeight(parent) : 0) + (groups.get(p.parent)?.userData.top?.y || 0) + (p.off || 0);
+}
+function minOffset(p) {
+  return p.parent ? Math.min(0, 2 - (groups.get(p.parent)?.userData.top?.y || 0)) : 0;
+}
+function nudge(p, dx, dz) {
+  // Moving a mounted child carries its support assembly so the mounting axes stay aligned.
+  while (p.parent) p = partOf(p.parent);
+  const x = p.x + dx * board.pitch, z = p.z + dz * board.pitch;
+  if (!onBoard(x, z)) { status('Board edge · move cancelled'); return false; }
+  p.x = x; p.z = z;
+  return true;
+}
+function liftPart(p, dy) {
+  const before = liftOffset(p), after = Math.max(minOffset(p), before + dy);
+  if (before === after) return false;
+  if (p.parent) p.off = after;
+  else p.lift = after;
+  return true;
+}
+function landPart(p) {
+  if (p.parent) {
+    const g = groups.get(p.uid);
+    if (!g) return false;
+    g.updateWorldMatrix(true, false);
+    const m = g.matrixWorld.elements;
+    if (!onBoard(m[12], m[14])) { status('Mounting point is outside the breadboard'); return false; }
+    p.x = m[12]; p.z = m[14];
+    p.rot = THREE.MathUtils.euclideanModulo(THREE.MathUtils.radToDeg(Math.atan2(m[8], m[10])), 360);
+    p.parent = null; p.off = 0;
+  } else if (!p.lift) return false;
+  p.lift = 0;
+  return true;
+}
+const planSteps = { left: [-1, 0], right: [1, 0], back: [0, -1], front: [0, 1] };
+function editModel(uid, action) {
+  const p = partOf(uid);
+  if (!p) return;
+  if (selected !== uid) select(uid);
+  if (action === 'ccw' || action === 'cw') return rotate(action === 'cw' ? 5 : -5);
+  if (action === 'tilt') return tilt();
+  if (action === 'copy' || action === 'delete') {
+    hideHover();
+    return action === 'copy' ? duplicate() : del();
+  }
+  let changed = false;
+  if (planSteps[action]) changed = nudge(p, ...planSteps[action]);
+  if (action === 'raise' || action === 'lower') changed = liftPart(p, action === 'raise' ? 5 : -5);
+  if (action === 'land') changed = landPart(p);
+  if (!changed) return;
+  const focus = document.activeElement?.closest('#pane-inspect [data-edit]')?.dataset.edit;
+  commit(); renderInspector();
+  if (focus) $('#pane-inspect [data-edit="' + focus + '"]')?.focus({ preventScroll: true });
+  refreshHover();
+  status('');
+}
 function slide(dy) {
   const p = partOf(selected); if (!p || !p.parent) return;
-  const pg = groups.get(p.parent); const h = pg?.userData.top?.y || 0;
-  p.off = Math.max(-h + 2, Math.min(0, (p.off || 0) + dy)); commit(); renderInspector();
+  const before = p.off || 0;
+  const after = Math.max(minOffset(p), Math.min(Math.max(0, before), before + dy));
+  if (after === before) return;
+  p.off = after; commit(); renderInspector();
 }
 function del() {
   if (selected == null) { if (selCover != null) { state.covers.splice(selCover, 1); selCover = null; commit(); renderCovers(); } return; }
@@ -584,7 +732,7 @@ addEventListener('keydown', e => {
   else if (k === '{') slide(-5);
   else if (k === '}') slide(5);
   else if (k === 'Delete' || k === 'Backspace') del();
-  else if (k === 'Escape') { select(null); selectCover(null); }
+  else if (k === 'Escape') { hideHover(); select(null); selectCover(null); }
   else if (k === '1') frame('iso'); else if (k === '2') frame('top'); else if (k === '3') frame('front');
   else if (k === '?') $('#help').hidden = false;
 });
@@ -605,14 +753,20 @@ function renderInspector() {
   }
   const c = COMP.get(p.comp);
   const spec = Object.entries(c.specs || {}).map(([k, v]) => `<tr><td>${esc(k.replace(/_/g, ' '))}</td><td>${esc(v)}</td></tr>`).join('');
-  const pos = p.parent ? `on ${esc(COMP.get(partOf(p.parent)?.comp)?.part_number)} · ${fmt(-(p.off || 0))} mm down` : `X ${fmt(p.x + board.W / 2)} · Y ${fmt(p.z + board.L / 2)} mm`;
+  const pos = p.parent ? `on ${esc(COMP.get(partOf(p.parent)?.comp)?.part_number)} · ${fmt(Math.abs(p.off || 0))} mm ${(p.off || 0) > 0 ? 'above anchor' : 'down'}` : `X ${fmt(p.x + board.W / 2)} · Y ${fmt(p.z + board.L / 2)} mm`;
   el.innerHTML = `<div class="insp">${thumbHtml(c)}<div class="v">${esc(c.vendor)} · ${esc(c.category)}${c.price_usd ? ' · $' + c.price_usd : ''}</div>
     <h4>${esc(c.part_number)}</h4><div class="nm">${esc(c.name)}</div>
+    ${placementControls(p)}
     <div class="row"><button id="iRotL">⟲ −5°</button><button id="iRotR">⟳ +5°</button><button id="iTilt">Tilt 90°</button></div>
     <div class="row"><button id="iDup">Duplicate</button><button id="iDel">Delete</button>${p.parent ? '<button id="iUp">▲ 1 mm</button><button id="iDn">▼ 1 mm</button>' : ''}</div>
     <table class="kv"><tr><td>position</td><td>${pos}</td></tr><tr><td>rotation</td><td>${p.rot || 0}°${p.tilt ? ' · tilt ' + p.tilt * 90 + '°' : ''}</td></tr></table>
     <p>${esc(c.description)}</p><table class="kv">${spec}</table>${c.notes ? `<p class="note">${esc(c.notes)}</p>` : ''}
     ${c.url ? `<p><a href="${c.url}" target="_blank" rel="noopener">Vendor page ↗</a></p>` : ''}</div>`;
+  syncPlacement(el, p);
+  $('.placement', el).onclick = e => {
+    const button = e.target.closest('[data-edit]');
+    if (button && !button.disabled) editModel(p.uid, button.dataset.edit);
+  };
   $('#iRotL').onclick = () => rotate(-5); $('#iRotR').onclick = () => rotate(5); $('#iTilt').onclick = tilt;
   $('#iDup').onclick = duplicate; $('#iDel').onclick = del;
   if (p.parent) { $('#iUp').onclick = () => slide(1); $('#iDn').onclick = () => slide(-1); }
@@ -660,7 +814,7 @@ function setTool(t) {
   $('#toolRect').classList.toggle('on', t === 'rect'); $('#toolPoly').classList.toggle('on', t === 'poly');
   $('#toolHelp').textContent = t === 'rect' ? 'Click the first corner, then the opposite corner.' : t === 'poly' ? 'Click points around the area; click the first point (or press Enter) to close. Esc cancels.' : '';
   controls.enableRotate = !t; renderer.domElement.style.cursor = t ? 'crosshair' : '';
-  if (t) { select(null); }
+  if (t) { hideHover(); select(null); }
 }
 function gridSnap(p) {
   if (!board) return p;
@@ -862,4 +1016,4 @@ async function boot() {
 }
 boot().catch(e => { $('#loading').textContent = 'Failed to load the library: ' + e.message; console.error(e); });
 
-renderer.setAnimationLoop(() => { controls.update(); if (selBox.visible && selected != null) updateSelection(); if (hoverUid != null) placeCallout(); renderer.render(scene, camera); });
+renderer.setAnimationLoop(() => { controls.update(); if (selBox.visible && selected != null) updateSelection(); renderer.render(scene, camera); });
