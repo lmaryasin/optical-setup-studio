@@ -68,6 +68,19 @@
   <div class="crop tl"></div><div class="crop tr"></div><div class="crop bl"></div><div class="crop br"></div>
   <div class="statusbar"><span class="xy" id="xy">X —   Y —</span><span class="status" id="status"></span><span class="hint">Snap to holes · <kbd>Alt</kbd> free · <kbd>R</kbd> 5° · <kbd>?</kbd> help</span></div>
   <div class="loading" id="loading">Loading library…</div>
+  <div class="welcome" id="welcome" hidden>
+    <div class="w-inner">
+      <div class="w-kicker">Optical Setup Studio · 3D-Tech</div>
+      <h1 class="w-title">Welcome to Optical Studio</h1>
+      <p class="w-sub">Please choose a breadboard to start your setup</p>
+      <div class="w-actions">
+        <button type="button" data-wtab="Newport">Newport breadboards</button>
+        <button type="button" data-wtab="Thorlabs">Thorlabs breadboards</button>
+      </div>
+      <button type="button" class="w-restore" id="wRestore" hidden></button>
+      <p class="w-hint">← pick one in the library on the left</p>
+    </div>
+  </div>
 </main>
 
 <aside class="side">

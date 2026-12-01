@@ -15,7 +15,7 @@ const DEFAULT_BOARD = 'newport_M-SA2-12';
 let LIB = null, BOARDS = null;            // library.json, breadboards/index.json
 const COMP = new Map();                     // id -> component entry
 const BOARD = new Map();                    // id -> breadboard entry
-let state = { board: DEFAULT_BOARD, parts: [], covers: [] };
+let state = { board: null, parts: [], covers: [] };
 let uidSeq = 1;
 let selected = null;                        // part uid
 let selCover = null;                        // cover index
@@ -164,6 +164,26 @@ async function loadBoard(id) {
   $('#tbGrid').textContent = `${meta.thread} @ ${fmt(meta.pitch)}`;
   buildDrafting(W, L, T, meta.circular);
   $$('.item[data-board]').forEach(e => e.classList.toggle('cur', e.dataset.board === meta.id));
+  showWelcome(false);
+}
+// blank work area (no breadboard chosen yet)
+function unloadBoard() {
+  boardGroup.clear(); floorGrid.clear(); dimGroup.clear(); board = null;
+  $('#boardName').textContent = '—'; $('#tbSize').textContent = '—'; $('#tbGrid').textContent = '—';
+  $$('.item[data-board]').forEach(e => e.classList.remove('cur'));
+  camera.position.set(520, 460, 620); controls.target.set(0, 0, 0); controls.update();
+  showWelcome(true);
+}
+function showWelcome(on) {
+  const w = $('#welcome'); if (!w) return;
+  w.hidden = !on;
+  if (on) {
+    let saved = null;
+    try { const s = JSON.parse(localStorage.getItem(STORE) || 'null'); if (s && s.board && BOARD.has(s.board)) saved = s; } catch (e) { }
+    const r = $('#wRestore');
+    r.hidden = !saved;
+    if (saved) { const m = BOARD.get(saved.board); r.textContent = `Continue last setup — ${m.vendor} ${m.part_number}, ${saved.parts.length} part${saved.parts.length === 1 ? '' : 's'}`; }
+  }
 }
 const fmt = v => (Math.round(v * 10) / 10).toString();
 
@@ -343,13 +363,14 @@ let lastSnap = snapshot();
 function undo() { if (!undoStack.length) return; redoStack.push(snapshot()); state = JSON.parse(undoStack.pop()); lastSnap = snapshot(); afterRestore(); }
 function redo() { if (!redoStack.length) return; undoStack.push(snapshot()); state = JSON.parse(redoStack.pop()); lastSnap = snapshot(); afterRestore(); }
 async function afterRestore() {
-  if (!board || board.meta.id !== state.board) await loadBoard(state.board);
+  if (!state.board) { if (board) unloadBoard(); }
+  else if (!board || board.meta.id !== state.board) await loadBoard(state.board);
   state.parts = state.parts.filter(p => COMP.has(p.comp));
   uidSeq = Math.max(1, ...state.parts.map(p => p.uid + 1));
   if (!state.parts.find(p => p.uid === selected)) selected = null;
   rebuild(); renderInspector();
 }
-function save() { try { localStorage.setItem(STORE, snapshot()); } catch (e) { } }
+function save() { if (!state.board) return; try { localStorage.setItem(STORE, snapshot()); } catch (e) { } } // never overwrite the last setup with an empty work area
 function restore() {
   try { const s = JSON.parse(localStorage.getItem(STORE) || 'null'); if (s && s.board && Array.isArray(s.parts)) state = Object.assign({ covers: [] }, s); } catch (e) { }
   state.parts = state.parts.filter(p => COMP.has(p.comp));
@@ -689,6 +710,7 @@ stage.addEventListener('drop', e => {
 });
 function addPart(id, t) {
   const c = COMP.get(id); if (!c) return;
+  if (!board) { status('Choose a breadboard first — open the Newport or Thorlabs boards tab.'); const w = $('#welcome'); w.classList.remove('nudge'); void w.offsetWidth; w.classList.add('nudge'); return; }
   const p = { uid: uidSeq++, comp: id, x: 0, z: 0, rot: 0, tilt: 0, parent: null, off: 0 };
   if (t?.type === 'stack') p.parent = t.parent;
   else if (t && onBoard(t.x, t.z)) { p.x = t.x; p.z = t.z; }
@@ -1079,15 +1101,18 @@ async function boot() {
   [LIB, BOARDS] = await Promise.all([fetch('library/library.json', { cache: 'no-cache' }).then(r => r.json()), fetch('library/breadboards/index.json', { cache: 'no-cache' }).then(r => r.json())]);
   LIB.components.push(...await loadCustomParts());
   LIB.components.forEach(c => COMP.set(c.id, c)); BOARDS.boards.forEach(b => BOARD.set(b.id, b));
-  restore();
-  await loadBoard(state.board);
-  renderFilter(); renderLib(); resize(); frame('iso');
+  lastSnap = snapshot();
+  resize(); unloadBoard();
+  libTab = 'Newport'; $$('#libTabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === libTab)); $('#btnStep').hidden = true;
+  renderFilter(); renderLib();
   await rebuild(); renderInspector();
   $('#loading').hidden = true;
-  window.OSS = { state: () => state, COMP, openUpload, customAction, addPart, select, rotate, groups, loadBoard, snapshot, setTool,
+  window.OSS = { state: () => state, restoreLast: () => $('#wRestore').click(), COMP, openUpload, customAction, addPart, select, rotate, groups, loadBoard, snapshot, setTool,
     project: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },
     topOf: uid => { const g = groups.get(uid); return g.localToWorld(g.userData.top.clone()).toArray(); } }; // for testing / automation
 }
+$$('#welcome [data-wtab]').forEach(b => b.onclick = () => $(`#libTabs [data-tab="${b.dataset.wtab}"]`).click());
+$('#wRestore').onclick = async () => { restore(); if (!state.board) return; await loadBoard(state.board); frame('iso'); await rebuild(); renderInspector(); renderLib(); lastSnap = snapshot(); };
 boot().catch(e => { $('#loading').textContent = 'Failed to load the library: ' + e.message; console.error(e); });
 
 renderer.setAnimationLoop(() => { controls.update(); if (selBox.visible && selected != null) updateSelection(); renderer.render(scene, camera); });
