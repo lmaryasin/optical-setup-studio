@@ -33,7 +33,7 @@ renderer.toneMappingExposure = 1.2;
 stage.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0xe9ebee);
+scene.background = new THREE.Color();
 const camera = new THREE.PerspectiveCamera(35, 1, 1, 50000);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -63,9 +63,9 @@ const partsRoot = new THREE.Group(); scene.add(partsRoot);
 const coverGroup = new THREE.Group(); scene.add(coverGroup);
 const overlay = new THREE.Group(); scene.add(overlay);
 
-const snapRing = new THREE.Mesh(new THREE.RingGeometry(4.2, 6.2, 32), new THREE.MeshBasicMaterial({ color: 0xc8372d, transparent: true, opacity: 0.9, depthTest: false }));
+const snapRing = new THREE.Mesh(new THREE.RingGeometry(4.2, 6.2, 32), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.9, depthTest: false }));
 snapRing.rotation.x = -Math.PI / 2; snapRing.renderOrder = 10; snapRing.visible = false; overlay.add(snapRing);
-const selBox = new THREE.Box3Helper(new THREE.Box3(), 0xc8372d); selBox.visible = false; overlay.add(selBox);
+const selBox = new THREE.Box3Helper(new THREE.Box3()); selBox.visible = false; overlay.add(selBox);
 
 function resize() {
   const r = stage.getBoundingClientRect();
@@ -85,13 +85,41 @@ const MAT = {
   cbore: new THREE.MeshBasicMaterial({ color: 0x0b0b0b }),
   alu: new THREE.MeshStandardMaterial({ color: 0x9aa0a6, metalness: 0.6, roughness: 0.4 }),
   coverWall: new THREE.MeshStandardMaterial({ color: 0x3d7bd9, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide, roughness: 0.3 }),
-  coverEdge: new THREE.LineBasicMaterial({ color: 0x1f5fbf }),
-  coverSel: new THREE.MeshStandardMaterial({ color: 0xc8372d, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }),
-  draft: new THREE.LineBasicMaterial({ color: 0xc8372d, depthTest: false }),
+  coverEdge: new THREE.LineBasicMaterial({ toneMapped: false }),
+  coverSel: new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }),
+  draft: new THREE.LineBasicMaterial({ toneMapped: false, depthTest: false }),
 };
 
 // ---------------------------------------------------------------- breadboard
 let board = null;           // { meta, W, L, T, holes:[{x,z,th}], cb:[{x,z}], grid, minX, minZ, pitch }
+const themeButton = $('#btnTheme');
+const drawing = {};
+function applyTheme() {
+  const style = getComputedStyle(document.documentElement);
+  const color = name => style.getPropertyValue(name).trim();
+  drawing.background = color('--viewport');
+  drawing.dimension = color('--dimension');
+  drawing.gridMajor = color('--grid-major');
+  drawing.gridMinor = color('--grid-minor');
+  scene.background.set(drawing.background);
+  for (const material of [snapRing.material, selBox.material, MAT.coverSel, MAT.draft]) {
+    material.color.set(color('--selection'));
+  }
+  selBox.material.toneMapped = false;
+  MAT.coverEdge.color.set(color('--cover-edge'));
+  const dark = document.documentElement.dataset.theme === 'dark';
+  themeButton.setAttribute('aria-pressed', String(dark));
+  themeButton.title = dark ? 'Switch to light mode' : 'Switch to dark mode';
+  if (board) buildDrafting(board.W, board.L, board.T, board.meta.circular);
+}
+themeButton.addEventListener('click', () => {
+  const root = document.documentElement;
+  root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('oss.theme.v1', root.dataset.theme); } catch { /* Session-only preference. */ }
+  applyTheme();
+});
+applyTheme();
+
 async function loadBoard(id) {
   const meta = BOARD.get(id) || BOARD.get(DEFAULT_BOARD);
   const holesData = await (await fetch(meta.holes)).json();
@@ -144,18 +172,30 @@ function textPlane(txt, h) {
   const c = document.createElement('canvas'), x = c.getContext('2d'), px = 64;
   x.font = `500 ${px}px "IBM Plex Mono", ui-monospace, monospace`;
   c.width = Math.ceil(x.measureText(txt).width + px * 0.6); c.height = Math.ceil(px * 1.35);
-  x.font = `500 ${px}px "IBM Plex Mono", ui-monospace, monospace`; x.fillStyle = '#e9ebee'; x.fillRect(0, 0, c.width, c.height);
-  x.fillStyle = '#14223d'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText(txt, c.width / 2, c.height / 2 + 2);
+  x.font = `500 ${px}px "IBM Plex Mono", ui-monospace, monospace`; x.fillStyle = drawing.background; x.fillRect(0, 0, c.width, c.height);
+  x.fillStyle = drawing.dimension; x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText(txt, c.width / 2, c.height / 2 + 2);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(h * c.width / c.height, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(h * c.width / c.height, h), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, transparent: true, depthWrite: false }));
   m.rotation.x = -Math.PI / 2; return m;
+}
+function clearDrafting(group) {
+  const materials = new Set();
+  group.traverse(obj => {
+    obj.geometry?.dispose();
+    if (obj.material) materials.add(obj.material);
+  });
+  for (const material of materials) {
+    material.map?.dispose();
+    material.dispose();
+  }
+  group.clear();
 }
 function buildDrafting(W, L, T, circular) {
   const S = Math.max(W, L), y = -T - 0.4;
-  floorGrid.clear(); dimGroup.clear();
+  clearDrafting(floorGrid); clearDrafting(dimGroup);
   const step = S > 900 ? 100 : 50, n = Math.ceil(S * 2.4 / step) * 2;
-  const g1 = new THREE.GridHelper(n * step, n, 0xc9ced5, 0xd9dde2); g1.position.y = y - 0.2; floorGrid.add(g1);
-  const lm = new THREE.LineBasicMaterial({ color: 0x2b3a55 });
+  const g1 = new THREE.GridHelper(n * step, n, drawing.gridMajor, drawing.gridMinor); g1.material.toneMapped = false; g1.position.y = y - 0.2; floorGrid.add(g1);
+  const lm = new THREE.LineBasicMaterial({ color: drawing.dimension, toneMapped: false });
   const seg = pts => new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(...p))), lm);
   const th = Math.max(10, S * 0.04), gap = S * 0.075, tick = th * 0.45, yy = y + 0.3;
   const dim = (a, b, off, axis, label) => { // a,b along the edge; dimension line offset outward
@@ -171,10 +211,11 @@ function buildDrafting(W, L, T, circular) {
   if (circular) { dim(-W / 2, W / 2, { edge: L / 2 * 0, line: L / 2 + gap }, 'x', 'Ø' + fmt(W)); }
   else { dim(-W / 2, W / 2, { edge: L / 2, line: L / 2 + gap }, 'x', fmt(W)); dim(-L / 2, L / 2, { edge: -W / 2, line: -W / 2 - gap }, 'z', fmt(L)); }
   // origin marker (hole-coordinate datum, back-left corner)
+  if (circular) return;
   const o = new THREE.Group(), r = th * 0.9;
   o.add(seg([[-r * 1.6, 0, 0], [r * 1.6, 0, 0], [0, 0, -r * 1.6], [0, 0, r * 1.6]]));
-  const ring = new THREE.Mesh(new THREE.RingGeometry(r * 0.75, r, 40), new THREE.MeshBasicMaterial({ color: 0x2b3a55, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; o.add(ring);
-  o.position.set(-W / 2, 0.15, -L / 2); if (!circular) dimGroup.add(o);
+  const ring = new THREE.Mesh(new THREE.RingGeometry(r * 0.75, r, 40), new THREE.MeshBasicMaterial({ color: drawing.dimension, toneMapped: false, side: THREE.DoubleSide })); ring.rotation.x = -Math.PI / 2; o.add(ring);
+  o.position.set(-W / 2, 0.15, -L / 2); dimGroup.add(o);
 }
 
 function nearestHole(x, z, maxD) {
@@ -314,14 +355,35 @@ function restore() {
 }
 
 // ---------------------------------------------------------------- camera views
+let presetDirection = null;
+const currentDirection = new THREE.Vector3();
+function markView(view) {
+  for (const button of $$('[data-view]')) {
+    const active = button.dataset.view === view;
+    button.classList.toggle('on', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+}
+controls.addEventListener('change', () => {
+  if (!presetDirection) return;
+  camera.getWorldDirection(currentDirection);
+  if (currentDirection.dot(presetDirection) < 0.9999) {
+    presetDirection = null;
+    markView(null);
+    $('#viewName').textContent = 'Orbit';
+  }
+});
 function frame(view = 'iso') {
   if (!board) return;
   const S = Math.max(board.W, board.L);
   const d = S * 1.9;
   const t = new THREE.Vector3(0, 0, 0);
   const pos = view === 'top' ? new THREE.Vector3(0, d * 1.25, 0.001) : view === 'front' ? new THREE.Vector3(0, S * 0.18, d * 1.05) : new THREE.Vector3(d * 0.62, d * 0.62, d * 0.75);
+  presetDirection = null;
   $('#viewName').textContent = { top: 'Top · plan', front: 'Front · elevation' }[view] || 'Isometric';
   camera.position.copy(pos); controls.target.copy(t); camera.near = Math.max(0.5, S / 800); camera.far = S * 30; camera.updateProjectionMatrix(); controls.update();
+  presetDirection = camera.getWorldDirection(new THREE.Vector3());
+  markView(view);
 }
 $$('[data-view]').forEach(b => b.onclick = () => frame(b.dataset.view));
 

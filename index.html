@@ -1,9 +1,15 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <title>Optical Setup Studio</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script>
+  // Apply the saved palette before the first paint.
+  try {
+    if (localStorage.getItem('oss.theme.v1') === 'light') document.documentElement.dataset.theme = 'light';
+  } catch { /* Use the default palette when storage is unavailable. */ }
+</script>
 <link rel="preload" href="app/fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app/style.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2713%27 fill=%27none%27 stroke=%27%23d6452f%27 stroke-width=%275%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%274%27 fill=%27%23d6452f%27/%3E%3C/svg%3E">
@@ -17,7 +23,7 @@
 <body>
 <header class="top">
   <div class="brand">
-    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="16" r="3.2" fill="#c8372d"/><path d="M16 1v6M16 25v6M1 16h6M25 16h6" stroke="currentColor" stroke-width="1.6"/></svg>
+    <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="12.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16" cy="16" r="3.2" class="reticle-center"/><path d="M16 1v6M16 25v6M1 16h6M25 16h6" stroke="currentColor" stroke-width="1.6"/></svg>
     <div><div class="b1">Optical Setup Studio</div><div class="b2">3D-Tech · optomechanical layout</div></div>
   </div>
   <div class="tblock">
@@ -32,20 +38,23 @@
       <button data-view="iso" title="Isometric view (1)">Iso</button><button data-view="top" title="Top view (2)">Top</button><button data-view="front" title="Front view (3)">Front</button></div></div>
     <div class="grp"><span class="k">Edit</span><div class="seg">
       <button id="btnUndo" title="Undo (Ctrl+Z)">↶</button><button id="btnRedo" title="Redo (Ctrl+Y)">↷</button><button id="btnClear" title="Remove all parts and covers">Clear</button></div></div>
+    <button type="button" id="btnTheme" class="theme-switch" aria-label="Dark mode" aria-pressed="true" title="Toggle dark mode">
+      <span class="switch-track" aria-hidden="true"></span><span class="switch-label">Dark mode</span>
+    </button>
     <button id="btnHelp" class="help" title="Keyboard shortcuts (?)">?</button>
   </div>
 </header>
 
 <aside class="lib">
-  <div class="phead"><span class="no">01</span> Library <span class="cnt" id="libCount"></span></div>
+  <div class="phead">Library <span class="cnt" id="libCount"></span></div>
   <nav class="libtabs" id="libTabs">
     <button data-tab="components" class="on">Components</button>
     <button data-tab="Newport">Newport boards</button>
     <button data-tab="Thorlabs">Thorlabs boards</button>
   </nav>
   <div class="libbar">
-    <input id="libSearch" placeholder="Search part number or name…">
-    <select id="libFilter"></select>
+    <input id="libSearch" aria-label="Search components and breadboards" placeholder="Search part number or name…">
+    <select id="libFilter" aria-label="Filter library"></select>
     <button id="btnStep" class="stepbtn" title="Add your own part from a STEP file (stays in this browser)">＋ STEP</button>
   </div>
   <div class="libhint" id="libHint">Drag a part onto the breadboard, or click to add it.</div>
@@ -53,14 +62,14 @@
 </aside>
 
 <main class="stage" id="stage">
-  <div class="phead stagehead"><span class="no">02</span> Layout <span class="cnt" id="viewName">Isometric</span></div>
+  <div class="phead stagehead">Layout <span class="cnt" id="viewName">Isometric</span></div>
   <div class="crop tl"></div><div class="crop tr"></div><div class="crop bl"></div><div class="crop br"></div>
   <div class="statusbar"><span class="xy" id="xy">X —   Y —</span><span class="status" id="status"></span><span class="hint">Snap to holes · <kbd>Alt</kbd> free · <kbd>R</kbd> 5° · <kbd>?</kbd> help</span></div>
   <div class="loading" id="loading">Loading library…</div>
 </main>
 
 <aside class="side">
-  <div class="phead"><span class="no">03</span> Properties</div>
+  <div class="phead">Properties</div>
   <nav class="sidetabs" id="sideTabs">
     <button data-tab="inspect" class="on">Inspector</button>
     <button data-tab="cover">Cover</button>
