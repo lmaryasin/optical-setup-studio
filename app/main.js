@@ -219,8 +219,8 @@ function prepModel(comp, tilt) {
         if (!o.isMesh) return;
         o.castShadow = true; o.receiveShadow = true;
         const fix = m => {
-          if (m.color && m.name !== 'default' && isDefaultSW(m.color)) return dark ? MAT.anod : MAT.alu;
-          if (comp.id.startsWith('lens_')) return new THREE.MeshPhysicalMaterial({ color: 0xbfe3ff, transmission: 0.6, roughness: 0.05, thickness: 3, transparent: true, opacity: 0.75 });
+          if (m.color && m.name !== 'default' && !(m.transmission > 0) && !/glass/i.test(m.name) && isDefaultSW(m.color)) return dark ? MAT.anod : MAT.alu;
+          if (comp.id.startsWith('lens_') || m.transmission > 0 || /glass/i.test(m.name || '')) return new THREE.MeshPhysicalMaterial({ color: 0xbfe3ff, transmission: 0.6, roughness: 0.05, thickness: 3, transparent: true, opacity: 0.75 });
           return m;
         };
         o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material);
