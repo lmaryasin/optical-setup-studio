@@ -96,7 +96,7 @@ aside.lib{grid-area:lib;background:var(--panel);border-right:1px solid var(--lin
 .item .acts{position:absolute;top:7px;right:7px;display:none;gap:2px}
 .item:hover .acts,.item:focus-within .acts{display:flex}
 .item .acts button{padding:1px 6px;font-size:11px;line-height:17px;background:var(--white)}
-.stepbtn{white-space:nowrap;font:500 11.5px var(--mono);color:var(--navy);border-color:var(--navy)}
+.stepbtn{flex:1 1 100%;white-space:nowrap;font:500 11.5px var(--mono);color:var(--navy);border-color:var(--navy)}
 
 .stepbtn[hidden]{display:none}
 aside.lib.filedrop{outline:2px dashed var(--navy2);outline-offset:-6px}
