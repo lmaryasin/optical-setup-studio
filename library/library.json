@@ -1193,6 +1193,1126 @@
     ]
    },
    "snap": "hole"
+  },
+  {
+   "id": "newport_M-SA2-BRKT-12",
+   "name": "SA2 right-angle mounting bracket, 304.8 mm",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-SA2-BRKT-12",
+   "category": "Brackets",
+   "role": "accessory",
+   "description": "An anodized aluminum bracket that supports an SA2 breadboard in a vertical orientation.",
+   "specs": {
+    "length": "304.8 mm",
+    "thread": "M6",
+    "cad_bounds": "304.8 × 152.4 × 19.05 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/M-SA2-BRKT-12",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_M-SA2-BRKT-12/model.glb",
+    "thumb": "library/components/newport_M-SA2-BRKT-12/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_M-SA2-BRKT-18",
+   "name": "SA2 right-angle mounting bracket, 457.2 mm",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-SA2-BRKT-18",
+   "category": "Brackets",
+   "role": "accessory",
+   "description": "An anodized aluminum bracket that supports an SA2 breadboard in a vertical orientation.",
+   "specs": {
+    "length": "457.2 mm",
+    "thread": "M6",
+    "cad_bounds": "457.2 × 152.4 × 19.05 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/M-SA2-BRKT-18",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_M-SA2-BRKT-18/model.glb",
+    "thumb": "library/components/newport_M-SA2-BRKT-18/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_9891-K-L-M",
+   "name": "Lockable flipper optic mount, 1 in.",
+   "vendor": "Newport (MKS)",
+   "part_number": "9891-K-L-M",
+   "category": "Optic mounts",
+   "role": "mount",
+   "description": "A hinged mount that swings an optic into and out of the beam path. A lock holds the selected position.",
+   "specs": {
+    "optic_diameter": "25.4 mm",
+    "thread": "M4",
+    "cad_bounds": "34.29 × 57.709 × 27.559 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/9891-K-L-M",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_9891-K-L-M/model.glb",
+    "thumb": "library/components/newport_9891-K-L-M/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_9953-M",
+   "name": "Clean-passivated optical pedestal, 38.1 mm",
+   "vendor": "Newport (MKS)",
+   "part_number": "9953-M",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "A fixed-height stainless steel optical pedestal for use with a compatible clamping fork.",
+   "specs": {
+    "height": "38.1 mm",
+    "shaft_diameter": "25.4 mm",
+    "thread": "M4",
+    "cad_bounds": "31.75 × 38.1 × 31.74 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/9953-M",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_9953-M/model.glb",
+    "thumb": "library/components/newport_9953-M/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": [
+     0,
+     38.1,
+     0
+    ]
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_HVM-1I",
+   "name": "Industrial vertical-drive mirror mount, 1 in.",
+   "vendor": "Newport (MKS)",
+   "part_number": "HVM-1I",
+   "category": "Mirror mounts",
+   "role": "mount",
+   "description": "A low-profile mirror mount with two vertically driven locking adjusters.",
+   "specs": {
+    "optic_diameter": "25.4 mm",
+    "adjusters": "2 locking Allen-key drives",
+    "thread": "8-32",
+    "cad_bounds": "50.8 × 54.721 × 15.888 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/HVM-1i",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_HVM-1I/model.glb",
+    "thumb": "library/components/newport_HVM-1I/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_P100-At28",
+   "name": "PERFORMA-i kinematic thin-optic mount, 1 in.",
+   "vendor": "Newport (MKS)",
+   "part_number": "P100-At28",
+   "category": "Mirror mounts",
+   "role": "mount",
+   "description": "A compact kinematic mount for thin optics with two locking angular adjusters.",
+   "specs": {
+    "optic_diameter": "25.4 mm",
+    "axis_height": "25.4 mm",
+    "adjusters": "2 × 80 TPI",
+    "cad_bounds": "50.8 × 50.795 × 24.105 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/P100-At28",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_P100-At28/model.glb",
+    "thumb": "library/components/newport_P100-At28/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_Q-OC-1",
+   "name": "Aegis Qube beam-routing enclosure, 1 in.",
+   "vendor": "Newport (MKS)",
+   "part_number": "Q-OC-1",
+   "category": "Optic mounts",
+   "role": "mount",
+   "description": "A cube enclosure for routing a beam through Newport Aegis 1-inch optic mounts.",
+   "specs": {
+    "optic_format": "1 in.",
+    "cad_bounds": "63.5 × 63.5 × 63.5 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/Q-OC-1",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_Q-OC-1/model.glb",
+    "thumb": "library/components/newport_Q-OC-1/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_Q-TMS-1.5",
+   "name": "Optical pedestal post holder, 1.5 in.",
+   "vendor": "Newport (MKS)",
+   "part_number": "Q-TMS-1.5",
+   "category": "Post holders",
+   "role": "mount",
+   "description": "A pedestal-post holder with an integrated clamping fork for Newport PS posts and extensions.",
+   "specs": {
+    "height": "38.1 mm nominal",
+    "post_diameter": "25.4 mm",
+    "cad_bounds": "99.949 × 37.44 × 50.8 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/Q-TMS-1.5",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_Q-TMS-1.5/model.glb",
+    "thumb": "library/components/newport_Q-TMS-1.5/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_Q-TMS-3",
+   "name": "Optical pedestal post holder, 3 in.",
+   "vendor": "Newport (MKS)",
+   "part_number": "Q-TMS-3",
+   "category": "Post holders",
+   "role": "mount",
+   "description": "A pedestal-post holder with an integrated clamping fork for Newport PS posts and extensions.",
+   "specs": {
+    "height": "76.2 mm nominal",
+    "post_diameter": "25.4 mm",
+    "cad_bounds": "99.949 × 75.54 × 50.8 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/Q-TMS-3",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_Q-TMS-3/model.glb",
+    "thumb": "library/components/newport_Q-TMS-3/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_SA2-HNDL",
+   "name": "SA2 optical breadboard handle",
+   "vendor": "Newport (MKS)",
+   "part_number": "SA2-HNDL",
+   "category": "Brackets",
+   "role": "accessory",
+   "description": "A lifting handle for the Newport SA2 breadboard series. The CAD model represents one handle from the two-handle set.",
+   "specs": {
+    "pack": "2 handles",
+    "cad_bounds": "172 × 47 × 27.4 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/SA2-HNDL",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_SA2-HNDL/model.glb",
+    "thumb": "library/components/newport_SA2-HNDL/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_SR-F",
+   "name": "Clamping fork for 1.5 in. pedestal pillars",
+   "vendor": "Newport (MKS)",
+   "part_number": "SR-F",
+   "category": "Clamps & forks",
+   "role": "clamp",
+   "description": "A stainless steel fork that clamps a 38.1 mm pedestal pillar to a breadboard.",
+   "specs": {
+    "pedestal_diameter": "38.1 mm",
+    "slot": "Clearance for 1/4-20 or M6 fastener",
+    "cad_bounds": "69.85 × 10.287 × 50.8 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/SR-F",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_SR-F/model.glb",
+    "thumb": "library/components/newport_SR-F/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_10QW40-30",
+   "name": "UV fused silica parallel window, 25.4 mm",
+   "vendor": "Newport (MKS)",
+   "part_number": "10QW40-30",
+   "category": "Optics",
+   "role": "optic",
+   "description": "An uncoated parallel window for ultraviolet and broadband optical setups.",
+   "specs": {
+    "diameter": "25.4 mm",
+    "material": "UV fused silica",
+    "flatness": "≤ λ/20",
+    "coating": "Uncoated",
+    "cad_bounds": "25.4 × 6 × 25.371 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/10QW40-30",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_10QW40-30/model.glb",
+    "thumb": "library/components/newport_10QW40-30/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_10SR20",
+   "name": "UV fused silica right-angle prism, 25.4 mm",
+   "vendor": "Newport (MKS)",
+   "part_number": "10SR20",
+   "category": "Optics",
+   "role": "optic",
+   "description": "An uncoated precision right-angle prism for folding or redirecting a beam.",
+   "specs": {
+    "size": "25.4 mm",
+    "material": "UV fused silica",
+    "flatness": "λ/10",
+    "cad_bounds": "25.22 × 25.273 × 25.4 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/10SR20",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_10SR20/model.glb",
+    "thumb": "library/components/newport_10SR20/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_20QB20",
+   "name": "UV fused silica interferometer flat, 50.8 mm",
+   "vendor": "Newport (MKS)",
+   "part_number": "20QB20",
+   "category": "Optics",
+   "role": "optic",
+   "description": "A reference flat for interferometric measurements, made from ultraviolet-grade fused silica.",
+   "specs": {
+    "diameter": "50.8 mm",
+    "thickness": "12.7 mm",
+    "flatness": "λ/10",
+    "cad_bounds": "50.8 × 12.687 × 50.8 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/20QB20",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_20QB20/model.glb",
+    "thumb": "library/components/newport_20QB20/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_AJS100-1",
+   "name": "Locking precision adjustment screw, 100 TPI",
+   "vendor": "Newport (MKS)",
+   "part_number": "AJS100-1",
+   "category": "Motion",
+   "role": "motion",
+   "description": "A fine-pitch screw actuator with a small adjustment knob and a side lock.",
+   "specs": {
+    "pitch": "100 TPI",
+    "travel": "25.4 mm",
+    "cad_bounds": "71.886 × 15.858 × 16.319 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/AJS100-1",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_AJS100-1/model.glb",
+    "thumb": "library/components/newport_AJS100-1/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_LH-GR-6",
+   "name": "A-Line keyed guide rod, 6 in.",
+   "vendor": "Newport (MKS)",
+   "part_number": "LH-GR-6",
+   "category": "Brackets",
+   "role": "accessory",
+   "description": "A keyed rod for self-aligning A-Line optical holders.",
+   "specs": {
+    "diameter": "6 mm",
+    "length": "152.4 mm",
+    "thread": "4-40",
+    "cad_bounds": "152.4 × 5.537 × 6 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/LH-GR-6",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_LH-GR-6/model.glb",
+    "thumb": "library/components/newport_LH-GR-6/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_M-360-90",
+   "name": "Metric right-angle bracket",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-360-90",
+   "category": "Brackets",
+   "role": "accessory",
+   "description": "A slotted angle bracket for positioning optomechanical hardware at right angles.",
+   "specs": {
+    "slot_spacing": "25 mm",
+    "slots": "1/4-20 or M6 clearance",
+    "cad_bounds": "111.76 × 71.12 × 70.612 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/M-360-90",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_M-360-90/model.glb",
+    "thumb": "library/components/newport_M-360-90/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_M-423",
+   "name": "Low-profile metric linear stage, 25 mm",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-423",
+   "category": "Motion",
+   "role": "motion",
+   "description": "A ball-bearing translation stage for controlled positioning along one axis.",
+   "specs": {
+    "travel": "25 mm",
+    "thread": "M6",
+    "cad_bounds": "107.699 × 25.416 × 76.238 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/M-423",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_M-423/model.glb",
+    "thumb": "library/components/newport_M-423/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_M-BC-6",
+   "name": "Long adjustable-height base clamp, M6",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-BC-6",
+   "category": "Clamps & forks",
+   "role": "clamp",
+   "description": "An adjustable clamp for securing an optomechanical base to a breadboard.",
+   "specs": {
+    "thread": "M6",
+    "length_type": "Long",
+    "cad_bounds": "17.052 × 38.269 × 76.2 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/M-BC-6",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_M-BC-6/model.glb",
+    "thumb": "library/components/newport_M-BC-6/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_M-C-1P",
+   "name": "Metric pedestal-post C-clamp",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-C-1P",
+   "category": "Clamps & forks",
+   "role": "clamp",
+   "description": "A C-shaped clamp for securing a compatible optical pedestal post.",
+   "specs": {
+    "cad_bounds": "25.4 × 12.7 × 38.964 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/M-C-1P",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_M-C-1P/model.glb",
+    "thumb": "library/components/newport_M-C-1P/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_M-LH-1A",
+   "name": "A-Line fixed lens mount, 1 in.",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-LH-1A",
+   "category": "Optic mounts",
+   "role": "mount",
+   "description": "A fixed mount for a 25.4 mm lens in Newport’s A-Line alignment system.",
+   "specs": {
+    "optic_diameter": "25.4 mm",
+    "thread": "M4",
+    "cad_bounds": "29.21 × 46.355 × 10.163 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/M-LH-1A",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_M-LH-1A/model.glb",
+    "thumb": "library/components/newport_M-LH-1A/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_M-PS-45-ULT",
+   "name": "45° ULTIMA pedestal adapter",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-PS-45-ULT",
+   "category": "Brackets",
+   "role": "accessory",
+   "description": "An angled adapter that holds a compatible ULTIMA mount at 45 degrees to the pedestal.",
+   "specs": {
+    "angle": "45°",
+    "mount_thread": "8-32",
+    "cad_bounds": "25.4 × 23.597 × 25.401 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/M-PS-45-ULT",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_M-PS-45-ULT/model.glb",
+    "thumb": "library/components/newport_M-PS-45-ULT/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_M-PS-A",
+   "name": "Optical pedestal base adapter, M6",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-PS-A",
+   "category": "Posts & pedestals",
+   "role": "post",
+   "description": "A low-profile adapter that lets compatible hardware use a pedestal-style base.",
+   "specs": {
+    "height": "4.8 mm",
+    "diameter": "31.8 mm",
+    "thread": "M6",
+    "cad_bounds": "31.75 × 11.176 × 31.721 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/M-PS-A",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_M-PS-A/model.glb",
+    "thumb": "library/components/newport_M-PS-A/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": [
+     0,
+     4.775,
+     0
+    ]
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_OC1-FH",
+   "name": "OpticsCage+ insertable filter holder",
+   "vendor": "Newport (MKS)",
+   "part_number": "OC1-FH",
+   "category": "Optic mounts",
+   "role": "mount",
+   "description": "An insertable filter holder for a Newport OpticsCage+ assembly.",
+   "specs": {
+    "cad_bounds": "50.8 × 52.07 × 10.16 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/OC1-FH",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_OC1-FH/model.glb",
+    "thumb": "library/components/newport_OC1-FH/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_OC1-PM",
+   "name": "OpticsCage+ optical post mount",
+   "vendor": "Newport (MKS)",
+   "part_number": "OC1-PM",
+   "category": "Optic mounts",
+   "role": "mount",
+   "description": "An adapter for supporting a 1-inch OpticsCage+ assembly on an optical post.",
+   "specs": {
+    "cage_format": "1 in.",
+    "cad_bounds": "50.8 × 17.78 × 12.7 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/OC1-PM",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_OC1-PM/model.glb",
+    "thumb": "library/components/newport_OC1-PM/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_PS-F-0.5",
+   "name": "Clamping fork for a 1 in. pedestal base",
+   "vendor": "Newport (MKS)",
+   "part_number": "PS-F-0.5",
+   "category": "Clamps & forks",
+   "role": "clamp",
+   "description": "A compact fork for securing a compatible pedestal base to a breadboard.",
+   "specs": {
+    "pedestal_diameter": "25.4 mm",
+    "slot_length": "12.7 mm",
+    "cad_bounds": "52.387 × 10.414 × 38.1 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/PS-F-0.5",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_PS-F-0.5/model.glb",
+    "thumb": "library/components/newport_PS-F-0.5/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_Q-TMS-1",
+   "name": "Optical pedestal post holder, 1 in.",
+   "vendor": "Newport (MKS)",
+   "part_number": "Q-TMS-1",
+   "category": "Post holders",
+   "role": "mount",
+   "description": "A pedestal-post holder with an integrated clamping fork for Newport PS posts and extensions.",
+   "specs": {
+    "height": "25.4 mm nominal",
+    "post_diameter": "25.4 mm",
+    "cad_bounds": "99.949 × 29.566 × 50.8 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/Q-TMS-1",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_Q-TMS-1/model.glb",
+    "thumb": "library/components/newport_Q-TMS-1/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_RA-1010",
+   "name": "Right-angle clamp for two 1 in. posts",
+   "vendor": "Newport (MKS)",
+   "part_number": "RA-1010",
+   "category": "Clamps & forks",
+   "role": "clamp",
+   "description": "A flexure clamp that joins two 25.4 mm optical posts at right angles.",
+   "specs": {
+    "post_diameters": "25.4 mm × 25.4 mm",
+    "angle": "90°",
+    "cad_bounds": "77.216 × 28.45 × 28.45 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/RA-1010",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_RA-1010/model.glb",
+    "thumb": "library/components/newport_RA-1010/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_SM-25",
+   "name": "Vernier micrometer, 25 mm travel",
+   "vendor": "Newport (MKS)",
+   "part_number": "SM-25",
+   "category": "Motion",
+   "role": "motion",
+   "description": "A vernier micrometer head for accurately advancing a translation stage or fixture.",
+   "specs": {
+    "travel": "25 mm",
+    "load_capacity": "23 lb",
+    "pitch": "50.8 TPI",
+    "cad_bounds": "97.249 × 16.005 × 15.983 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/SM-25",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_SM-25/model.glb",
+    "thumb": "library/components/newport_SM-25/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_SN100C-F2K",
+   "name": "Suprema clear-edge mirror mount, 1 in.",
+   "vendor": "Newport (MKS)",
+   "part_number": "SN100C-F2K",
+   "category": "Mirror mounts",
+   "role": "mount",
+   "description": "A Suprema mirror mount with a clear-edge frame and two locking fine-adjustment knobs.",
+   "specs": {
+    "optic_diameter": "25.4 mm",
+    "adjusters": "2 × 127 TPI",
+    "cad_bounds": "57.14 × 56.647 × 50.521 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/SN100C-F2K",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_SN100C-F2K/model.glb",
+    "thumb": "library/components/newport_SN100C-F2K/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_U100-AC3K",
+   "name": "ULTIMA center mirror mount, 1 in.",
+   "vendor": "Newport (MKS)",
+   "part_number": "U100-AC3K",
+   "category": "Mirror mounts",
+   "role": "mount",
+   "description": "A center-mount ULTIMA mirror holder with three locking adjustment knobs.",
+   "specs": {
+    "optic_diameter": "25.4 mm",
+    "adjusters": "3 locking knobs",
+    "cad_bounds": "57.559 × 56.674 × 54.204 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/U100-AC3K",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_U100-AC3K/model.glb",
+    "thumb": "library/components/newport_U100-AC3K/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_U200-AC3K",
+   "name": "ULTIMA center mirror mount, 2 in.",
+   "vendor": "Newport (MKS)",
+   "part_number": "U200-AC3K",
+   "category": "Mirror mounts",
+   "role": "mount",
+   "description": "A center-mount ULTIMA mirror holder with three locking adjustment knobs.",
+   "specs": {
+    "optic_diameter": "50.8 mm",
+    "adjusters": "3 locking knobs",
+    "cad_bounds": "79.133 × 79.308 × 58.459 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/U200-AC3K",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_U200-AC3K/model.glb",
+    "thumb": "library/components/newport_U200-AC3K/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_UGP-1",
+   "name": "ULTIMA gimbal prism mount, 1 in.",
+   "vendor": "Newport (MKS)",
+   "part_number": "UGP-1",
+   "category": "Optic mounts",
+   "role": "mount",
+   "description": "A gimbal mount for angular adjustment of a 1-inch prism in an optical setup.",
+   "specs": {
+    "prism_format": "1 in.",
+    "adjusters": "100 TPI",
+    "cad_bounds": "59.041 × 59.487 × 71.679 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/UGP-1",
+   "price_usd": null,
+   "files": {
+    "model": "library/components/newport_UGP-1/model.glb",
+    "thumb": "library/components/newport_UGP-1/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
   }
  ],
  "breadboards_index": "library/breadboards/index.json"
