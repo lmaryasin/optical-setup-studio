@@ -193,13 +193,12 @@ aside.side{grid-area:side;background:var(--panel);border-left:1px solid var(--li
 @media (max-width:1180px){.tblock .cell:nth-child(n+4){display:none}.brand{min-width:0}}
 @media (max-width:760px){.cbody{grid-template-columns:1fr}.cprev canvas{width:100%}}
 
-/* On-model controls. Transparent side padding bridges the pointer path from the model. */
-.callout{position:absolute;z-index:4;width:min(240px,calc(100% - 4px));max-height:calc(100% - 6px);padding:0 0 0 12px;display:flex;color:var(--ink)}
-.callout.opens-left{padding:0 12px 0 0}
+/* Floating model controls; keep the inspector and touch target sizes independent. */
+.callout{position:absolute;z-index:4;width:min(210px,calc(100% - 12px));display:flex;color:var(--ink)}
 .callout[hidden]{display:none}
-.callout .cbox{width:100%;overflow:auto;overscroll-behavior:contain;padding:10px 11px;border:1px solid color-mix(in srgb,var(--navy) 53%,var(--line));border-radius:10px;background:var(--panel);background:color-mix(in srgb,var(--panel) 93%,transparent);backdrop-filter:blur(12px);box-shadow:0 5px 20px rgb(var(--shadow) / .38),0 0 12px rgb(var(--glow) / .11)}
+.callout .cbox{width:100%;overflow:auto;overscroll-behavior:contain;padding:7px 8px;border:1px solid color-mix(in srgb,var(--navy) 53%,var(--line));border-radius:10px;background:var(--panel);background:color-mix(in srgb,var(--panel) 93%,transparent);backdrop-filter:blur(12px);box-shadow:0 5px 20px rgb(var(--shadow) / .38),0 0 12px rgb(var(--glow) / .11)}
 .callout .cpn{font:600 13px/1.25 var(--mono);color:var(--ink)}
-.callout .cnm{font-size:11.5px;line-height:1.35;color:var(--ink2);margin:3px 0 7px}
+.callout .cnm{font-size:11.5px;line-height:1.25;color:var(--ink2);margin:2px 0 3px}
 .callout .cmeta{font:400 9px/1.3 var(--mono);color:var(--faint)}
 .placement{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:9px 0;border-block:1px solid var(--line2);margin:6px 0}
 .axis-label{font:500 9px/1.25 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
@@ -218,6 +217,10 @@ aside.side{grid-area:side;background:var(--panel);border-left:1px solid var(--li
 .edit-strip{display:flex;gap:4px;margin-top:4px}
 .edit-strip button{flex:1;padding:3px 2px;min-height:24px;font-size:11px;white-space:nowrap}
 .edit-strip [data-edit="delete"]{color:var(--sig);--hover-bg:var(--danger-bg);--navy2:var(--sig);--glow:var(--danger-glow)}
+.callout .placement{gap:8px;padding:5px 0;margin:4px 0}
+.callout .lift-pad{padding-left:7px}
+.callout .edit-strip{margin-top:3px}
+@media (pointer:fine){.callout .plan-pad{grid-template-columns:repeat(3,24px);grid-template-rows:auto repeat(3,22px)}.callout .plan-pad::before{width:62px;height:62px}}
 .insp .placement{max-width:300px}
 @media (pointer:coarse){.plan-pad{grid-template-columns:repeat(3,30px);grid-template-rows:auto repeat(3,30px)}.lift-pad button,.edit-strip button{min-height:30px}}
 @media (max-width:520px){.insp .placement{grid-template-columns:1fr}.insp .lift-pad{border:0;padding:0}}

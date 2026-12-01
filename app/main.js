@@ -286,7 +286,8 @@ function prepModel(comp, tilt) {
       top = new THREE.Vector3((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2).sub(bottom);
     }
     const size = box.getSize(new THREE.Vector3());
-    return { proto: wrap, top, size };
+    box.translate(tiltG.position);
+    return { proto: wrap, top, size, bounds: box };
   })();
   modelCache.set(key, p);
   return p;
@@ -309,7 +310,7 @@ async function rebuild() {
     const g = new THREE.Group();
     const m = pm.proto.clone(true);
     m.traverse(o => { if (o.isMesh) o.userData.uid = p.uid; });
-    g.add(m); g.userData = { uid: p.uid, top: pm.top, size: pm.size };
+    g.add(m); g.userData = { uid: p.uid, top: pm.top, size: pm.size, bounds: pm.bounds };
     g.rotation.y = THREE.MathUtils.degToRad(p.rot || 0);
     groups.set(p.uid, g);
   }
@@ -455,11 +456,13 @@ callout.setAttribute('role', 'group');
 callout.hidden = true;
 stage.appendChild(callout);
 let hoverUid = null, hideTimer = 0;
+let hoverOrigin = null, panelRect = null;
 const shortText = (t, n = 64) => { t = String(t || ''); return t.length > n ? t.slice(0, n - 1).replace(/[\s,;·–-]+\S*$/, '') + '…' : t; };
 
 function hideHover() {
   clearTimeout(hideTimer);
   hoverUid = null;
+  hoverOrigin = panelRect = null;
   callout.hidden = true;
 }
 function scheduleHide() {
@@ -508,9 +511,81 @@ function refreshHover() {
   const pad = $('.placement', callout);
   if (pad.dataset.mounted !== String(Boolean(p.parent))) pad.outerHTML = placementControls(p);
   syncPlacement(callout, p);
+  positionCallout();
 }
+
+// Project the hovered model's own bounds. A post's children may extend well beyond it.
+function modelScreenBounds(group, viewport) {
+  group.updateWorldMatrix(true, false);
+  const { min, max } = group.userData.bounds;
+  const point = new THREE.Vector3();
+  const bounds = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+  for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z]) {
+    point.set(x, y, z).applyMatrix4(group.matrixWorld).project(camera);
+    if (point.z < -1 || point.z > 1) return viewport;
+    const px = viewport.left + (point.x + 1) * viewport.width / 2;
+    const py = viewport.top + (1 - point.y) * viewport.height / 2;
+    bounds.left = Math.min(bounds.left, px); bounds.right = Math.max(bounds.right, px);
+    bounds.top = Math.min(bounds.top, py); bounds.bottom = Math.max(bounds.bottom, py);
+  }
+  return bounds;
+}
+function positionCallout() {
+  const group = groups.get(hoverUid);
+  if (!group) return hideHover();
+  const area = stage.getBoundingClientRect(), model = modelScreenBounds(group, area);
+  const gap = 14, left = area.left + 6, right = area.right - 6;
+  const top = $('.stagehead', stage).getBoundingClientRect().bottom + 3;
+  const bottom = $('.statusbar', stage).getBoundingClientRect().top - 3;
+  const clamp = THREE.MathUtils.clamp;
+  callout.style.maxHeight = Math.max(1, bottom - top) + 'px';
+  const w = callout.offsetWidth, h = callout.offsetHeight;
+  const above = model.top - gap - top, below = bottom - model.bottom - gap;
+  const center = (model.left + model.right) / 2;
+  let x = center + 16;
+  if (x + w > right) x = center - w - 16;
+  x = clamp(x, left, right - w);
+  let y;
+  if (above >= h) {
+    y = model.top - gap - h;
+  } else if (right - model.right >= w + gap || model.left - left >= w + gap) {
+    x = right - model.right >= w + gap ? model.right + gap : model.left - gap - w;
+    y = clamp(model.top - h / 2, top, bottom - h);
+  } else if (Math.max(above, below) >= 88) {
+    const useAbove = below < h && above >= below;
+    const height = Math.min(h, useAbove ? above : below);
+    callout.style.maxHeight = Math.floor(height) + 'px';
+    y = useAbove ? model.top - gap - height : model.bottom + gap;
+  } else {
+    // At extreme zoom the part can fill the canvas. Park the card in the properties pane.
+    const side = $('.side').getBoundingClientRect();
+    x = clamp(side.left + 6, 4, innerWidth - w - 4);
+    y = side.top + 5;
+    callout.style.maxHeight = Math.max(1, side.height - 10) + 'px';
+  }
+  callout.style.left = Math.round(x - area.left) + 'px';
+  callout.style.top = Math.round(y - area.top) + 'px';
+  panelRect = callout.getBoundingClientRect();
+}
+// Keep the gap traversable without putting an invisible click target over the canvas.
+function headingToPanel(e) {
+  if (!hoverOrigin || !panelRect) return false;
+  const { left, right, top, bottom } = panelRect;
+  const { x, y } = hoverOrigin;
+  const vertical = y < top || y > bottom;
+  const edge = vertical ? THREE.MathUtils.clamp(y, top, bottom) : THREE.MathUtils.clamp(x, left, right);
+  const start = vertical ? y : x;
+  if (edge === start) return false;
+  const t = ((vertical ? e.clientY : e.clientX) - start) / (edge - start);
+  if (t < 0 || t > 1) return false;
+  const origin = vertical ? x : y, at = vertical ? e.clientX : e.clientY;
+  return at >= origin + t * ((vertical ? left : top) - origin) - 8 &&
+         at <= origin + t * ((vertical ? right : bottom) - origin) + 8;
+}
+controls.addEventListener('change', () => { if (hoverUid != null) positionCallout(); });
 function showHover(uid, e) {
   clearTimeout(hideTimer); hideTimer = 0;
+  hoverOrigin = { x: e.clientX, y: e.clientY };
   if (uid === hoverUid) return;
   const p = partOf(uid), c = p && COMP.get(p.comp);
   if (!c) return hideHover();
@@ -524,12 +599,7 @@ function showHover(uid, e) {
     ${placementControls(p)}${editStrip()}</div>`;
   callout.hidden = false;
   syncPlacement(callout, p);
-  const r = stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  const w = callout.offsetWidth, h = callout.offsetHeight;
-  const right = x + w + 4 <= r.width || x < r.width / 2;
-  callout.classList.toggle('opens-left', !right);
-  callout.style.left = Math.max(2, Math.min(r.width - w - 2, right ? x + 2 : x - w - 2)) + 'px';
-  callout.style.top = Math.max(3, Math.min(r.height - h - 3, y - h * 0.4)) + 'px';
+  positionCallout();
 }
 callout.addEventListener('pointerenter', () => clearTimeout(hideTimer));
 callout.addEventListener('pointerleave', scheduleHide);
@@ -541,13 +611,17 @@ callout.addEventListener('click', e => {
 document.addEventListener('pointerdown', e => {
   if (!callout.contains(e.target)) hideHover();
 }, true);
-stage.addEventListener('wheel', hideHover, { passive: true });
+stage.addEventListener('wheel', e => {
+  if (!callout.contains(e.target)) hideHover();
+}, { passive: true });
 new ResizeObserver(hideHover).observe(stage);
 renderer.domElement.addEventListener('pointermove', e => {
   if (drag || tool || e.buttons) { hideHover(); return; }
   if (e.pointerType === 'touch') return;
   setNdc(e);
   const hit = pickPart();
+  if (hit && hit.uid === hoverUid) return showHover(hit.uid, e);
+  if (headingToPanel(e)) { clearTimeout(hideTimer); hideTimer = 0; return; }
   if (hit) showHover(hit.uid, e);
   else if (hoverUid != null && !hideTimer) scheduleHide();
 });
