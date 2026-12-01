@@ -2313,6 +2313,492 @@
     "top": null
    },
    "snap": "hole"
+  },
+  {
+   "id": "newport_N-LHP-111",
+   "name": "HeNe Laser, Red, 633 nm, 1.0 mW, 500:1 Polarization",
+   "vendor": "Newport (MKS)",
+   "part_number": "N-LHP-111",
+   "category": "Light sources",
+   "role": "source",
+   "description": "Compact polarized helium-neon laser head for alignment and interferometry; mount it in a ULM / ULM-TILT-M cylindrical laser mount.",
+   "specs": {
+    "wavelength": "632.8 nm",
+    "power": "1.0 mW",
+    "beam_diameter": "0.59 mm",
+    "size": "271.8 × Ø44.2 mm",
+    "cad_bounds": "301.8 × 44.2 × 44.2 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/N-LHP-111",
+   "price_usd": 1955,
+   "files": {
+    "model": "library/components/newport_N-LHP-111/model.glb",
+    "thumb": "library/components/newport_N-LHP-111/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole",
+   "notes": "Simplified model built from Newport datasheet dimensions — Newport publishes no CAD for this laser."
+  },
+  {
+   "id": "newport_N-LHP-993",
+   "name": "HeNe Laser, Red, 633 nm, 12 mW, 500:1 Polarization",
+   "vendor": "Newport (MKS)",
+   "part_number": "N-LHP-993",
+   "category": "Light sources",
+   "role": "source",
+   "description": "Medium-power polarized helium-neon laser head; fits ULM / ULM-TILT-M cylindrical laser mounts.",
+   "specs": {
+    "wavelength": "632.8 nm",
+    "power": "12 mW",
+    "beam_diameter": "0.65 mm",
+    "size": "484.0 × Ø44.2 mm",
+    "cad_bounds": "514.0 × 44.2 × 44.2 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/N-LHP-993",
+   "price_usd": 2760,
+   "files": {
+    "model": "library/components/newport_N-LHP-993/model.glb",
+    "thumb": "library/components/newport_N-LHP-993/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole",
+   "notes": "Simplified model built from Newport datasheet dimensions — Newport publishes no CAD for this laser."
+  },
+  {
+   "id": "newport_N-LHP-925",
+   "name": "HeNe Laser, Red, 633 nm, 17 mW, 500:1 Polarization",
+   "vendor": "Newport (MKS)",
+   "part_number": "N-LHP-925",
+   "category": "Light sources",
+   "role": "source",
+   "description": "High-power polarized helium-neon laser head; fits ULM / ULM-TILT-M cylindrical laser mounts.",
+   "specs": {
+    "wavelength": "632.8 nm",
+    "power": "17 mW",
+    "beam_diameter": "0.96 mm",
+    "size": "637.3 × Ø44.2 mm",
+    "cad_bounds": "667.3 × 44.2 × 44.2 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/N-LHP-925",
+   "price_usd": 3887,
+   "files": {
+    "model": "library/components/newport_N-LHP-925/model.glb",
+    "thumb": "library/components/newport_N-LHP-925/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole",
+   "notes": "Simplified model built from Newport datasheet dimensions — Newport publishes no CAD for this laser."
+  },
+  {
+   "id": "newport_LPM635-03C",
+   "name": "Laser Diode Module, 635 nm, 3 mW, Circular Beam",
+   "vendor": "Newport (MKS)",
+   "part_number": "LPM635-03C",
+   "category": "Light sources",
+   "role": "source",
+   "description": "Small CW red laser diode module with collimated circular beam; mounts in a 1/2 in. holder or via CLD-1 adapter.",
+   "specs": {
+    "wavelength": "635 nm",
+    "power": "3 mW",
+    "beam_diameter": "1.47 × 1.47 mm",
+    "size": "Ø12.7 × 50.8 mm",
+    "cad_bounds": "90.8 × 12.7 × 12.7 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/LPM635-03C",
+   "price_usd": 932,
+   "files": {
+    "model": "library/components/newport_LPM635-03C/model.glb",
+    "thumb": "library/components/newport_LPM635-03C/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole",
+   "notes": "Simplified model built from Newport datasheet dimensions — Newport publishes no CAD for this laser module."
+  },
+  {
+   "id": "newport_LPM639-30C",
+   "name": "Laser Diode Module, 639 nm, 30 mW, Circular Beam",
+   "vendor": "Newport (MKS)",
+   "part_number": "LPM639-30C",
+   "category": "Light sources",
+   "role": "source",
+   "description": "Medium-power CW red laser diode module with collimated circular beam; same Ø12.7 mm body as the LPM635 series.",
+   "specs": {
+    "wavelength": "639 nm",
+    "power": "30 mW",
+    "beam_diameter": "1.56 × 1.56 mm",
+    "size": "Ø12.7 × 50.8 mm",
+    "cad_bounds": "90.8 × 12.7 × 12.7 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/LPM639-30C",
+   "price_usd": 2174,
+   "files": {
+    "model": "library/components/newport_LPM639-30C/model.glb",
+    "thumb": "library/components/newport_LPM639-30C/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole",
+   "notes": "Simplified model built from Newport datasheet dimensions — Newport publishes no CAD for this laser module."
+  },
+  {
+   "id": "newport_ULM",
+   "name": "Cylindrical Laser Mount, 1.0-1.75 in. Diameter, Fixed",
+   "vendor": "Newport (MKS)",
+   "part_number": "ULM",
+   "category": "Laser mounts",
+   "role": "mount",
+   "description": "Fixed V-clamp mount for cylindrical lasers 25.4-44.4 mm in diameter (HeNe heads); mounts on 340-RC / 370-RC rod clamps.",
+   "specs": {
+    "laser_diameter": "25.4-44.4 mm",
+    "adjustment": "Fixed",
+    "cad_bounds": "76.3 × 113.8 × 75.0 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/ULM",
+   "price_usd": 143,
+   "files": {
+    "model": "library/components/newport_ULM/model.glb",
+    "thumb": "library/components/newport_ULM/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_ULM-TILT-M",
+   "name": "Cylindrical Laser Mount, 1.0-1.75 in., Tip/Tilt, SM-13 Micrometers",
+   "vendor": "Newport (MKS)",
+   "part_number": "ULM-TILT-M",
+   "category": "Laser mounts",
+   "role": "mount",
+   "description": "Kinematic tip/tilt mount for cylindrical lasers 25.4-44.4 mm in diameter with SM-13 micrometers for beam pointing.",
+   "specs": {
+    "laser_diameter": "25.4-44.4 mm",
+    "adjustment": "Tip and tilt, ±4.5°",
+    "actuators": "SM-13 micrometers",
+    "cad_bounds": "75.3 × 133.3 × 76.5 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/ULM-TILT-M",
+   "price_usd": 516,
+   "files": {
+    "model": "library/components/newport_ULM-TILT-M/model.glb",
+    "thumb": "library/components/newport_ULM-TILT-M/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_U100-A",
+   "name": "Mirror Mount, ULTIMA®, Clear Edge, 1.0 in., No Actuators",
+   "vendor": "Newport (MKS)",
+   "part_number": "U100-A",
+   "category": "Mirror mounts",
+   "role": "mount",
+   "description": "Precision kinematic ULTIMA mirror mount for 25.4 mm optics, front loading; actuators ordered separately.",
+   "specs": {
+    "optic_diameter": "25.4 mm",
+    "beam_height": "25.4 mm",
+    "thread": "8-32 (M4)",
+    "cad_bounds": "51.0 × 51.0 × 29.5 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/U100-A",
+   "price_usd": 125,
+   "files": {
+    "model": "library/components/newport_U100-A/model.glb",
+    "thumb": "library/components/newport_U100-A/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_U200-A",
+   "name": "Mirror Mount, ULTIMA®, Clear Edge, 2.0 in., No Actuators",
+   "vendor": "Newport (MKS)",
+   "part_number": "U200-A",
+   "category": "Mirror mounts",
+   "role": "mount",
+   "description": "Precision kinematic ULTIMA mirror mount for 50.8 mm optics, front loading; actuators ordered separately.",
+   "specs": {
+    "optic_diameter": "50.8 mm",
+    "beam_height": "34.9 mm",
+    "thread": "8-32 (M4)",
+    "cad_bounds": "70.2 × 70.2 × 33.6 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/U200-A",
+   "price_usd": 192,
+   "files": {
+    "model": "library/components/newport_U200-A/model.glb",
+    "thumb": "library/components/newport_U200-A/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_ID-1.0",
+   "name": "Iris Diaphragm, 1.5 to 25 mm Aperture, 14 Leaves",
+   "vendor": "Newport (MKS)",
+   "part_number": "ID-1.0",
+   "category": "Optic mounts",
+   "role": "optic",
+   "description": "Lever-actuated iris diaphragm for beam clean-up and alignment; post-mounts on an 8-32 thread.",
+   "specs": {
+    "aperture": "1.5-25 mm",
+    "beam_height": "27.3 mm",
+    "thread": "8-32",
+    "cad_bounds": "56.0 × 9.6 × 55.2 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/ID-1.0",
+   "price_usd": 74,
+   "files": {
+    "model": "library/components/newport_ID-1.0/model.glb",
+    "thumb": "library/components/newport_ID-1.0/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     90,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_RSP-1T",
+   "name": "Optic Rotation Mount, 25.4 mm, Fine Adjust Knob",
+   "vendor": "Newport (MKS)",
+   "part_number": "RSP-1T",
+   "category": "Optic mounts",
+   "role": "mount",
+   "description": "360° rotation mount for 25.4 mm optics (waveplates, polarizers) with 2° graduations and fine-adjust knob.",
+   "specs": {
+    "optic_diameter": "25.4 mm",
+    "range": "360°",
+    "thread": "8-32 and M4",
+    "cad_bounds": "65.6 × 64.5 × 27.4 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/RSP-1T",
+   "price_usd": 327,
+   "files": {
+    "model": "library/components/newport_RSP-1T/model.glb",
+    "thumb": "library/components/newport_RSP-1T/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_P100-P",
+   "name": "Platform Optical Mount, Miniature, 1.0 in., 2 Knob Adjustment",
+   "vendor": "Newport (MKS)",
+   "part_number": "P100-P",
+   "category": "Optic mounts",
+   "role": "mount",
+   "description": "Miniature kinematic platform (25.4 × 25.4 mm) for prisms and small optics, ±6° tilt with two 100-TPI knobs.",
+   "specs": {
+    "platform": "25.4 × 25.4 mm",
+    "range": "±6°",
+    "thread": "8-32",
+    "cad_bounds": "25.9 × 28.9 × 31.5 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/P100-P",
+   "price_usd": 78,
+   "files": {
+    "model": "library/components/newport_P100-P/model.glb",
+    "thumb": "library/components/newport_P100-P/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     90,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": "auto"
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_M-UMR8.25",
+   "name": "Linear Stage, Double-Row Ball Bearing, 25 mm Travel, M4 and M6",
+   "vendor": "Newport (MKS)",
+   "part_number": "M-UMR8.25",
+   "category": "Motion",
+   "role": "motion",
+   "description": "Popular UMR-series manual translation stage, 80 × 92 mm platform, 25 mm travel; other parts can stack on its platform.",
+   "specs": {
+    "travel": "25 mm",
+    "platform": "80 × 92 mm",
+    "height": "18 mm",
+    "thread": "M4 and M6",
+    "cad_bounds": "92.1 × 18.1 × 80.1 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/M-UMR8.25",
+   "price_usd": 502,
+   "files": {
+    "model": "library/components/newport_M-UMR8.25/model.glb",
+    "thumb": "library/components/newport_M-UMR8.25/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": "auto"
+   },
+   "snap": "hole"
+  },
+  {
+   "id": "newport_918D-SL-OD3R",
+   "name": "Optical Power Detector, Silicon, 400-1100 nm, OD3 Attenuator",
+   "vendor": "Newport (MKS)",
+   "part_number": "918D-SL-OD3R",
+   "category": "Measurement",
+   "role": "device",
+   "description": "Post-mounted silicon photodiode power detector with built-in OD3 attenuator, for use with Newport power meters.",
+   "specs": {
+    "spectral_range": "400-1100 nm",
+    "sensor": "Ø11.3 mm",
+    "max_power": "2 W",
+    "cad_bounds": "66.4 × 59.8 × 49.2 mm (X × Y × Z)"
+   },
+   "url": "https://www.newport.com/p/918D-SL-OD3R",
+   "price_usd": 826,
+   "files": {
+    "model": "library/components/newport_918D-SL-OD3R/model.glb",
+    "thumb": "library/components/newport_918D-SL-OD3R/thumb.webp"
+   },
+   "units": "mm",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "anchors": {
+    "bottom": "auto",
+    "top": null
+   },
+   "snap": "hole"
   }
  ],
  "breadboards_index": "library/breadboards/index.json"
