@@ -786,7 +786,7 @@ libEl.addEventListener('drop', e => { if (!e.dataTransfer.files.length) return; 
 
 // ---------------------------------------------------------------- boot
 async function boot() {
-  [LIB, BOARDS] = await Promise.all([fetch('library/library.json').then(r => r.json()), fetch('library/breadboards/index.json').then(r => r.json())]);
+  [LIB, BOARDS] = await Promise.all([fetch('library/library.json', { cache: 'no-cache' }).then(r => r.json()), fetch('library/breadboards/index.json', { cache: 'no-cache' }).then(r => r.json())]);
   LIB.components.push(...await loadCustomParts());
   LIB.components.forEach(c => COMP.set(c.id, c)); BOARDS.boards.forEach(b => BOARD.set(b.id, b));
   restore();
