@@ -7,7 +7,7 @@ A LEGO-style, in-browser builder for optical breadboard setups, by 3D-Tech studi
 - Pick a **Newport** or **Thorlabs** breadboard (the 10 most common of each, exact hole patterns) as the platform.
 - **Drag** components from the library; they **snap to the nearest tapped hole** (hold **Alt** for free placement).
 - **Stack** parts LEGO-style: drop a mirror mount or collimator onto a post/pedestal and it clicks on top; `[` / `]` slide it along the post.
-- **Rotate** in 5° steps (`R` / `Shift+R`), tilt 90° (`T`), duplicate (`Ctrl+D`), delete, undo/redo.
+- **Rotate or tilt** by dragging the selected part’s red X, green Y or blue Z ring. Each drag snaps in 5° increments about its mounting point. Inspector offers board axes and part-local axes. `R` shows or hides the rings. Choose `X`, `Y` or `Z`, then use the left and right arrows for one step. Escape cancels an active drag. Duplicate (`Ctrl+D`), delete and undo/redo remain available.
 - **Cover**: draw a rectangle or any closed contour on the board (snaps to the half-pitch grid) and raise it to 75 / 150 / 225 mm (visual, 4 mm walls; warns if a part is taller than the cover).
 - **BOM**: live parts list with quantities, vendor links and list prices; export CSV.
 - **Your own parts**: `＋ Import custom element` loads a STEP file, lets you turn it upright and put it in an existing or new category (optionally stackable). The file is read inside the browser (OpenCascade/WebAssembly) and kept only in that browser; `⤓` downloads the GLB, thumbnail and library entry so it can be added to the shared library.

@@ -64,9 +64,9 @@
 </aside>
 
 <main class="stage" id="stage">
-  <div class="phead stagehead">Layout <span class="cnt" id="viewName">Isometric</span></div>
+  <div class="phead stagehead">Layout <output id="rotationReadout" hidden></output><span class="cnt" id="viewName">Isometric</span></div>
   <div class="crop tl"></div><div class="crop tr"></div><div class="crop bl"></div><div class="crop br"></div>
-  <div class="statusbar"><span class="xy" id="xy">X —   Y —</span><span class="status" id="status"></span><span class="hint">Snap to holes · <kbd>Alt</kbd> free · <kbd>R</kbd> 5° · <kbd>?</kbd> help</span></div>
+  <div class="statusbar"><span class="xy" id="xy">X —   Y —</span><span class="status" id="status"></span><span class="hint">Snap to holes · <kbd>Alt</kbd> free · <kbd>R</kbd> rings · <kbd>?</kbd> help</span></div>
   <div class="loading" id="loading">Loading library…</div>
   <div class="welcome" id="welcome" hidden>
     <div class="w-inner">
@@ -166,8 +166,8 @@
       <tr><td>Hover or tap a part</td><td>Use the arrow pad to move one board pitch. Mounted parts move with their stack. +5 / −5 changes the mounting height in millimetres. To board sets the part down at its current X/Y and releases it from its support.</td></tr>
       <tr><td>Drag part</td><td>Move — snaps to the nearest hole when close ("magnetic")</td></tr>
       <tr><td>Drop on a post/pedestal</td><td>With unverified stacking enabled, creates a layout stack. Use Tools → Reference mounting for a verified catalog joint.</td></tr>
-      <tr><td><kbd>R</kbd> / <kbd>Shift</kbd>+<kbd>R</kbd></td><td>Rotate +5° / −5°</td></tr>
-      <tr><td><kbd>T</kbd></td><td>Tilt part 90° (fix orientation)</td></tr>
+      <tr><td>Rotation rings · <kbd>R</kbd></td><td>Select a part and drag a ring or its letter. Red X and green Y tilt around the breadboard axes. Blue Z turns about the vertical. Each drag snaps every 5° about the mounting point. Choose Part axes in Inspector to turn about the part’s own orientation.</td></tr>
+      <tr><td><kbd>X</kbd> <kbd>Y</kbd> <kbd>Z</kbd> · <kbd>←</kbd> <kbd>→</kbd></td><td>Choose a board axis and step −5° or +5°. Escape during a drag restores its starting pose. R shows or hides the handles.</td></tr>
       <tr><td><kbd>[</kbd> / <kbd>]</kbd></td><td>Slide stacked part down / up the post (1 mm, Shift = 5 mm)</td></tr>
       <tr><td><kbd>Ctrl</kbd>+<kbd>D</kbd></td><td>Duplicate</td></tr>
       <tr><td><kbd>Del</kbd></td><td>Delete part (and what is stacked on it)</td></tr>

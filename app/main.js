@@ -1,6 +1,8 @@
 // Optical Setup Studio — LEGO-style optical breadboard builder
 // Units: millimetres. World is Y-up; breadboard top surface at y = 0, centred on the origin.
 import * as THREE from 'three';
+import {savedRotation,saveRotation,legacySeatTilt,orientationLabel} from './rotation.js';
+import {makeRotationRings} from './rotation-rings.js';
 import {createRayPanel} from './ray-panel.js';
 import {exampleId, readExample} from './examples.js';
 import { pedestalJoint, mateProblem, jointMatrix } from './mounting.js';
@@ -337,7 +339,7 @@ async function rebuild() {
     const m = pm.proto.clone(true);
     m.traverse(o => { if (o.isMesh) o.userData.uid = p.uid; });
     g.add(m); g.userData = { uid: p.uid, top: pm.top, size: pm.size, bounds: pm.bounds, referenceFrame: m.getObjectByName('oss.catalog-frame') };
-    g.rotation.y = THREE.MathUtils.degToRad(p.rot || 0);
+    g.quaternion.copy(savedRotation(p));
     groups.set(p.uid, g);
   }
   for (const p of state.parts) {
@@ -353,7 +355,7 @@ async function rebuild() {
       if (p.followSeat) {
         // The catalog orientation is already in the prepared seat. A user tilt
         // lives inside the carrier mesh and must also turn the mounted optic.
-        const seatTilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),(partOf(p.parent).tilt||0)*Math.PI/2);
+        const seatTilt = legacySeatTilt(partOf(p.parent));
         g.position.add(new THREE.Vector3(0,p.off||0,0).applyQuaternion(seatTilt));
         g.quaternion.premultiply(seatTilt);
       } else g.position.y += (p.off || 0);
@@ -537,14 +539,14 @@ function placementControls(p) {
     </div></div>`;
 }
 function editStrip() {
-  return `<div class="edit-strip">${editButton('ccw','↶ −5°','Rotate −5 degrees')}${editButton('cw','↷ +5°','Rotate +5 degrees')}${editButton('tilt','Tilt 90°','Tilt 90 degrees')}</div>
+  return `<div class="edit-strip">${editButton('rings','Rotate ⤾','Show rotation rings')}</div>
     <div class="edit-strip">${editButton('copy','Duplicate','Duplicate part')}${editButton('delete','Delete','Delete part')}</div>`;
 }
 function syncPlacement(el, p) {
   const output = $('[data-height]', el);
   if (!output) return;
   output.value = fmt(mountHeight(p)) + ' mm';
-  for (const button of $$('[data-edit="raise"],[data-edit="ccw"],[data-edit="cw"],[data-edit="tilt"]',el)) button.disabled=Boolean(p.mate);
+  for (const button of $$('[data-edit="raise"],[data-edit="rings"]',el)) button.disabled=Boolean(p.mate);
   $('[data-edit="lower"]', el).disabled = Boolean(p.mate) || liftOffset(p) <= minOffset(p);
   $('[data-edit="land"]', el).disabled = !p.parent && !(p.lift > 0);
 }
@@ -578,6 +580,11 @@ function positionCallout() {
   const group = groups.get(hoverUid);
   if (!group) return hideHover();
   const area = stage.getBoundingClientRect(), model = modelScreenBounds(group, area);
+  const ringBounds=hoverUid===selected && rotationRings.envelope();
+  if(ringBounds && model!==area){
+    model.left=Math.min(model.left,ringBounds.left);model.right=Math.max(model.right,ringBounds.right);
+    model.top=Math.min(model.top,ringBounds.top);model.bottom=Math.max(model.bottom,ringBounds.bottom);
+  }
   const gap = 14, left = area.left + 6, right = area.right - 6;
   const top = $('.stagehead', stage).getBoundingClientRect().bottom + 3;
   const bottom = $('.statusbar', stage).getBoundingClientRect().top - 3;
@@ -694,9 +701,9 @@ renderer.domElement.addEventListener('pointermove', e => {
   if (!drag.moved && Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < 4) return;
   if (!drag.moved) { // detach to world for preview
     drag.moved = true;
-    const g = drag.g; const wq = new THREE.Quaternion(); g.getWorldQuaternion(wq);
+    const g=drag.g;
+    drag.worldRotation=g.getWorldQuaternion(new THREE.Quaternion());
     partsRoot.attach(g);
-    if (partOf(drag.uid).parent) { g.updateMatrixWorld(); const m=g.matrixWorld.elements; drag.worldYaw=THREE.MathUtils.radToDeg(Math.atan2(m[8],m[10])); }
   }
   drag.target = snapTarget(e, drag.excl, drag.lift);
   placeGhost(drag.g, drag.target, drag.lift);
@@ -712,9 +719,16 @@ renderer.domElement.addEventListener('pointerup', e => {
   if (!d.moved) { showHover(d.uid, e); return; }
   if (!d.target) { rebuild(); status(''); return; }
   const p = partOf(d.uid); const t = d.target;
+  if(t.type!=='stack' && !onBoard(t.x,t.z)){rebuild();status('Dropped outside the breadboard — move cancelled');return;}
   delete p.followSeat;
-  if (t.type === 'stack') { p.parent = t.parent; p.off = 0; p.lift = 0; }
-  else { if (!onBoard(t.x, t.z)) { rebuild(); status('Dropped outside the breadboard — move cancelled'); return; } p.parent = null; p.x = t.x; p.z = t.z; p.off = 0; p.lift = t.lift ?? d.lift; if (d.worldYaw != null) p.rot=d.worldYaw; }
+  if(t.type==='stack'){
+    p.parent=t.parent;p.off=0;p.lift=0;
+    const parentWorld=groups.get(t.parent).getWorldQuaternion(new THREE.Quaternion());
+    saveRotation(p,parentWorld.invert().multiply(d.worldRotation));
+  }else{
+    p.parent=null;p.x=t.x;p.z=t.z;p.off=0;p.lift=t.lift??d.lift;
+    saveRotation(p,d.worldRotation);
+  }
   status(''); commit(); renderInspector();
 });
 
@@ -760,12 +774,14 @@ function updateSelection() {
   const g = selected != null && groups.get(selected);
   if (g) { selBox.box.setFromObject(g.children[0]); selBox.visible = true; } else selBox.visible = false;
 }
-function rotate(step) { const p = partOf(selected); if (!p || p.mate) return; p.rot = (((p.rot || 0) + step) % 360 + 360) % 360; commit(); renderInspector(); }
-function tilt() { const p = partOf(selected); if (!p || p.mate) return; p.tilt = ((p.tilt || 0) + 1) % 4; commit(); renderInspector(); }
+function rotate(step) { rotationRings.nudge('Z',step); }
+function setRings(on){
+  rotationRings.setEnabled(on);hideHover();renderInspector();
+}
 // Board X/Y map to world X/Z. A root's lift and a child's offset are measured at its mounting anchor.
 function liftOffset(p) { return (p.parent ? p.off : p.lift) || 0; }
 function mountHeight(p) {
-  if ((p.mate || p.useExamplePlacement || p.followSeat) && groups.has(p.uid)) return groups.get(p.uid).getWorldPosition(new THREE.Vector3()).y;
+  if (groups.has(p.uid)) return groups.get(p.uid).getWorldPosition(new THREE.Vector3()).y;
   if (!p.parent) return p.lift || 0;
   const parent = partOf(p.parent);
   return (parent ? mountHeight(parent) : 0) + (groups.get(p.parent)?.userData.top?.y || 0) + (p.off || 0);
@@ -797,7 +813,7 @@ function landPart(p) {
     const m = g.matrixWorld.elements;
     if (!onBoard(m[12], m[14])) { status('Mounting point is outside the breadboard'); return false; }
     p.x = m[12]; p.z = m[14];
-    p.rot = THREE.MathUtils.euclideanModulo(THREE.MathUtils.radToDeg(Math.atan2(m[8], m[10])), 360);
+    saveRotation(p,g.getWorldQuaternion(new THREE.Quaternion()));
     p.parent = null; p.off = 0; delete p.mate; delete p.followSeat;
   } else if (!p.lift) return false;
   p.lift = 0;
@@ -808,8 +824,7 @@ function editModel(uid, action) {
   const p = partOf(uid);
   if (!p) return;
   if (selected !== uid) select(uid);
-  if (action === 'ccw' || action === 'cw') return rotate(action === 'cw' ? 5 : -5);
-  if (action === 'tilt') return tilt();
+  if (action === 'rings' && !p.mate) return setRings(true);
   if (action === 'copy' || action === 'delete') {
     hideHover();
     return action === 'copy' ? duplicate() : del();
@@ -840,29 +855,34 @@ function duplicate() {
   const p = partOf(selected); if (!p) return;
   const s = [...subtree(p.uid)].map(partOf); const map = new Map();
   for (const q of s) map.set(q.uid, uidSeq++);
-  let nx = p.x, nz = p.z;
-  if (!p.parent) { const h = nearestHole(p.x + board.pitch * 2, p.z, board.pitch * 3) || { x: p.x + board.pitch * 2, z: p.z }; nx = h.x; nz = h.z; }
+  const source=groups.get(p.uid);
+  const at=source?.getWorldPosition(new THREE.Vector3()) || new THREE.Vector3(p.x||0,0,p.z||0);
+  const nextX=Math.min(board.W/2,at.x+board.pitch*2);
+  const spot=nearestHole(nextX,at.z,board.pitch*3) || {x:at.x,z:at.z};
+  const nx=spot.x,nz=spot.z;
   for (const q of s) state.parts.push({ ...q, uid: map.get(q.uid), parent: q.uid === p.uid ? null : map.get(q.parent), x: q.uid === p.uid ? nx : q.x, z: q.uid === p.uid ? nz : q.z });
   for (const uid of map.values()) delete partOf(uid).station;
-  if (p.parent) { const n = state.parts.find(q => q.uid === map.get(p.uid)); n.parent = null; delete n.mate; n.x = nx + board.pitch * 2; n.z = nz; }
+  if (p.parent) { const n = state.parts.find(q => q.uid === map.get(p.uid)); n.parent = null; delete n.mate; delete n.followSeat; if(source)saveRotation(n,source.getWorldQuaternion(new THREE.Quaternion())); }
   selected = map.get(p.uid); commit(); renderInspector();
 }
 
 addEventListener('keydown', e => {
+  const k=e.key;
+  if(rotationRings.dragging){if(k==='Escape')rotationRings.cancel();e.preventDefault();return;}
   if (e.target.matches('input,select,textarea') || document.querySelector('.modal:not([hidden])')) return;
-  const k = e.key;
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'y') { e.preventDefault(); redo(); return; }
   if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'd') { e.preventDefault(); duplicate(); return; }
   if (tool) { if (k === 'Escape') setTool(null); if (k === 'Enter') closeContour(); return; }
-  if (k === 'r' || k === 'R') rotate(e.shiftKey ? -5 : 5);
-  else if (k === 't' || k === 'T') tilt();
+  if(k.toLowerCase()==='r'){if(partOf(selected) && !partOf(selected).mate)setRings(!rotationRings.enabled);}
+  else if(selected!=null && rotationRings.enabled && !partOf(selected)?.mate && !e.ctrlKey && !e.metaKey && !e.altKey && ['x','y','z'].includes(k.toLowerCase()))rotationRings.activate(k.toUpperCase());
+  else if(selected!=null && rotationRings.enabled && (k==='ArrowLeft'||k==='ArrowRight')){e.preventDefault();rotationRings.nudge(rotationRings.axis,k==='ArrowRight'?5:-5);}
   else if (k === '[') slide(e.shiftKey ? -5 : -1);
   else if (k === ']') slide(e.shiftKey ? 5 : 1);
   else if (k === '{') slide(-5);
   else if (k === '}') slide(5);
   else if (k === 'Delete' || k === 'Backspace') del();
-  else if (k === 'Escape') { hideHover(); select(null); selectCover(null); }
+  else if (k === 'Escape') { if(selected!=null && rotationRings.enabled)setRings(false);else{hideHover();select(null);selectCover(null);} }
   else if (k === '1') frame('iso'); else if (k === '2') frame('top'); else if (k === '3') frame('front');
   else if (k === '?') $('#help').hidden = false;
 });
@@ -887,9 +907,16 @@ function renderInspector() {
   el.innerHTML = `<div class="insp">${thumbHtml(c)}<div class="v">${esc(c.vendor)} · ${esc(c.category)}${c.price_usd ? ' · $' + c.price_usd : ''}</div>
     <h4>${esc(c.part_number)}</h4><div class="nm">${esc(c.name)}</div>
     ${placementControls(p)}
-    <div class="row"><button id="iRotL">⟲ −5°</button><button id="iRotR">⟳ +5°</button><button id="iTilt">Tilt 90°</button></div>
+    <div class="rotation-controls" role="group" aria-label="Part rotation">
+      <div class="spin-space"><button id="iRings" aria-pressed="${rotationRings.enabled&&!p.mate}" ${p.mate?'disabled':''}>Rotation rings</button>
+      <select id="spinSpace" aria-label="Rotation coordinate system" ${p.mate?'disabled':''}><option value="board">Board axes</option><option value="part">Part axes</option></select></div>
+      <div class="spin-row">
+        <div class="spin-axes" role="group" aria-label="Rotation axis">${['X','Y','Z'].map(a=>`<button data-spin-axis="${a}" title="Rotate about ${a}" aria-pressed="${rotationRings.axis===a}">${a}</button>`).join('')}</div>
+        <button id="iRotL" aria-label="Rotate minus five degrees">−5°</button><button id="iRotR" aria-label="Rotate plus five degrees">+5°</button>
+      </div>
+    </div>
     <div class="row"><button id="iDup">Duplicate</button><button id="iDel">Delete</button>${p.parent ? '<button id="iUp">▲ 1 mm</button><button id="iDn">▼ 1 mm</button>' : ''}</div>
-    <table class="kv"><tr><td>position</td><td>${pos}</td></tr><tr><td>rotation</td><td>${p.rot || 0}°${p.tilt ? ' · tilt ' + p.tilt * 90 + '°' : ''}</td></tr></table>
+    <table class="kv"><tr><td>position</td><td>${pos}</td></tr><tr><td>board angles</td><td id="poseReadout" title="Board Z–X–Y Euler decomposition">${orientationLabel(groups.get(p.uid),p)}</td></tr></table>
     <p>${esc(c.description)}</p><table class="kv">${spec}</table>${c.notes ? `<p class="note">${esc(c.notes)}</p>` : ''}
     ${c.url ? `<p><a href="${c.url}" target="_blank" rel="noopener">Vendor page ↗</a></p>` : ''}</div>`;
   addOpticalControls(el,p,c);
@@ -899,10 +926,15 @@ function renderInspector() {
     if (button && !button.disabled) editModel(p.uid, button.dataset.edit);
   };
   if (p.mate) {
-    for (const b of $$('#iRotL,#iRotR,#iTilt,#iUp,#iDn',el)) b.disabled=true;
+    for (const b of $$('#iRotL,#iRotR,[data-spin-axis],#iUp,#iDn',el)) b.disabled=true;
     $('.insp .nm',el).insertAdjacentHTML('afterend','<p class="muted">M4 pedestal joint · To board releases the seat.</p>');
   }
-  $('#iRotL').onclick = () => rotate(-5); $('#iRotR').onclick = () => rotate(5); $('#iTilt').onclick = tilt;
+  $('#iRings').onclick=()=>setRings(!rotationRings.enabled);
+  const space=$('#spinSpace');space.value=rotationRings.space;
+  space.onchange=()=>rotationRings.setSpace(space.value);
+  for(const button of $$('[data-spin-axis]',el))button.onclick=()=>{if(!rotationRings.enabled)setRings(true);rotationRings.activate(button.dataset.spinAxis);};
+  $('#iRotL').onclick=()=>rotationRings.nudge(rotationRings.axis,-5);
+  $('#iRotR').onclick=()=>rotationRings.nudge(rotationRings.axis,5);
   $('#iDup').onclick = duplicate; $('#iDel').onclick = del;
   if (p.parent) { $('#iUp').onclick = () => slide(1); $('#iDn').onclick = () => slide(-1); }
 }
@@ -1401,6 +1433,24 @@ const rayPanel=createRayPanel({
   change:(key,value)=>{if(board){state.rays={...state.rays,[key]:value};commit();}}
 });
 controls.addEventListener('change',()=>rayPanel.labels(camera));
+const rotationRings=makeRotationRings({
+  stage,camera,readout:$('#rotationReadout'),highlight:hideHover,
+  partBasis:(g,q)=>g.getWorldQuaternion(q).multiply(legacySeatTilt(partOf(g.userData.uid))),
+  target:()=>selected!=null && !partOf(selected)?.mate && !tool && !pickMode && !drag && !document.querySelector('.modal:not([hidden])') ? groups.get(selected) : null,
+  preview:g=>{
+    g.updateWorldMatrix(true,true);
+    const out=$('#poseReadout'),p=partOf(g.userData.uid);if(out && p)out.textContent=orientationLabel(g,p);
+    if(state.rays?.enabled || state.example)rayPanel.schedule();
+  },
+  save:g=>{
+    const p=partOf(g.userData.uid);if(!p || p.mate || g!==groups.get(selected))return;
+    const q=g.quaternion.clone();
+    if(p.parent && p.followSeat)q.premultiply(legacySeatTilt(partOf(p.parent)).invert());
+    const focused=document.activeElement?.closest('#pane-inspect button')?.id;
+    saveRotation(p,q);commit();renderInspector();
+    if(focused)document.getElementById(focused)?.focus({preventScroll:true});
+  }
+});
 
 async function openOpticalExample(reset=false){
   const previous=snapshot();
@@ -1447,4 +1497,9 @@ $$('#welcome [data-wtab]').forEach(b => b.onclick = () => $(`#libTabs [data-tab=
 $('#wRestore').onclick = async () => { restore(); if (!state.board) return; await loadBoard(state.board); frame('iso'); await rebuild(); renderInspector(); renderLib(); lastSnap = snapshot(); };
 boot().catch(e => { $('#loading').textContent = 'Failed to load the library: ' + e.message; console.error(e); });
 
-renderer.setAnimationLoop(() => { controls.update(); if (selBox.visible && selected != null) updateSelection(); renderer.render(scene, camera); });
+renderer.setAnimationLoop(() => {
+  if(!rotationRings.dragging)controls.update();
+  rotationRings.sync();
+  if(selBox.visible && selected!=null)updateSelection();
+  renderer.render(scene,camera);
+});

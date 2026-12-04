@@ -299,6 +299,30 @@ button.theme-switch{display:inline-flex;align-items:center;gap:7px;white-space:n
 #refChoices{display:grid;gap:4px}#refChoices button{text-align:left}
 .instruments button[aria-pressed="true"]{background:var(--navy);color:var(--on-accent)}
 .sidetabs button{min-width:0}
+.rotation-rings{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;pointer-events:none;z-index:3;touch-action:none}
+.rotation-rings [data-ring]{outline:none;--ring:#39a3ff}
+[data-ring="X"],[data-spin-axis="X"]{--ring:#ff7066}
+[data-ring="Y"],[data-spin-axis="Y"]{--ring:#77d990}
+[data-ring="Z"],[data-spin-axis="Z"]{--ring:#5aafff}
+.rotation-rings [data-ring="X"]{--ring:#ff7066}.rotation-rings [data-ring="Y"]{--ring:#77d990}
+.ring-front,.ring-back,.ring-ticks{fill:none;stroke:var(--ring);stroke-linecap:round;pointer-events:none}
+.ring-front{stroke-width:1.9}.ring-back{stroke-width:1.2;opacity:.52}
+.ring-ticks{stroke-width:1;opacity:0}
+[data-ring]:hover .ring-ticks,[data-ring]:focus-visible .ring-ticks,[data-ring].is-dragging .ring-ticks{opacity:.85}
+[data-ring]:hover .ring-front,[data-ring]:focus-visible .ring-front,[data-ring].is-dragging .ring-front{stroke-width:3}
+.ring-hit{fill:none;stroke:transparent;stroke-width:12;pointer-events:stroke;cursor:grab;touch-action:none}
+.ring-handle{pointer-events:all;cursor:grab;touch-action:none}
+.ring-handle-hit{fill:transparent}.ring-disc{fill:#142128;stroke:var(--ring);stroke-width:1.8}
+.ring-handle text{fill:#fff;font:600 9px var(--mono)}
+.ring-hub{fill:#d8eeef;stroke:#263941;stroke-width:1;pointer-events:none}
+.rotation-rings.is-dragging,.rotation-rings.is-dragging *{cursor:grabbing}
+#rotationReadout{margin-left:8px;padding:2px 5px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:3px;font:500 10px var(--mono);text-transform:none;letter-spacing:0}
+.spin-space{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.spin-space select{min-width:0}
+.rotation-controls{margin:10px 0}.spin-row,.spin-axes{display:flex;align-items:center;gap:4px;flex-wrap:wrap}.spin-row{margin-top:5px}
+.spin-axes{margin-right:4px}.spin-axes button{border-bottom:2px solid var(--ring);min-width:26px}
+.spin-axes button[aria-pressed=true],#iRings[aria-pressed=true]{background:var(--navy);color:var(--paper)}
+@media(pointer:coarse){.ring-hit{stroke-width:19}.ring-handle-hit{r:15px}}
+
 
 /* Geometric ray results and the optional example labels. */
 #pane-rays .ref-field{margin:8px 0}

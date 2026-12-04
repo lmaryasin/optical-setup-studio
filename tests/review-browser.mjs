@@ -1,4 +1,5 @@
 import http from 'node:http';
+import {checkRotationHandles} from './rotation-gestures.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -127,7 +128,7 @@ try {
   const poseError=()=>run('(async()=>{const T=await import("three");const a=OSS.groups.get(3).userData.referenceFrame,b=OSS.groups.get(4).userData.referenceFrame;const p=a.localToWorld(new T.Vector3()),q=b.localToWorld(new T.Vector3(0,25.4,0));const n=new T.Vector3(0,-1,0).transformDirection(a.matrixWorld),m=new T.Vector3(0,1,0).transformDirection(b.matrixWorld);return [p.distanceTo(q),n.dot(m)]})()');
   let pe=await poseError();assert(pe[0]<1e-5 && pe[1]<-.99999);
   await click('#btnUndo');await pause(80);assert.equal((await joint()).parent,null);await click('#btnRedo');await pause(80);assert.equal((await joint()).parent,4);
-  await run('OSS.select(4);OSS.rotate(35)');await pause(80);await click('[data-tab=inspect]');await click('#iTilt');await pause(100);
+  await run('OSS.select(4);OSS.rotate(35)');await pause(80);await click('[data-tab=inspect]');await click('[data-spin-axis=X]');await click('#iRotR');await pause(100);
   pe=await poseError();assert(pe[0]<1e-5 && pe[1]<-.99999,'tilted parent must carry seat center and orientation');
   await send('Page.reload');await wait('!!window.OSS');await click('#wRestore');await wait('OSS.groups.size===4');
   pe=await poseError();assert(pe[0]<1e-5 && pe[1]<-.99999);assert.equal((await joint()).parent,4);
@@ -205,11 +206,12 @@ try {
   await send('Page.navigate',{url:'http://127.0.0.1:'+port+'/?review'});await wait('!!window.OSS');await click('#wRestore');await wait('OSS.groups.size>0');
   await run('OSS.addPart("newport_U100-G2K",{type:"hole",x:0,z:0})');await wait('!!document.querySelector("#fitMirror")');
   const host=await run('OSS.state().parts.at(-1).uid');await click('#fitMirror');await wait('OSS.state().parts.at(-1).comp==="sketch_MIR25" && OSS.groups.has(OSS.state().parts.at(-1).uid)');
-  await run('OSS.select('+host+')');await click('#iTilt');await wait('OSS.state().parts.find(p=>p.uid==='+host+').tilt===1');await pause(120);
+  await run('OSS.select('+host+')');await click('[data-spin-axis=X]');await click('#iRotR');await wait('!!OSS.state().parts.find(p=>p.uid==='+host+').orientation');await pause(120);
   const seat=await run('(async()=>{const {Vector3}=await import("three");const a=OSS.groups.get('+host+').userData.referenceFrame,b=OSS.groups.get(OSS.state().parts.at(-1).uid).userData.referenceFrame;return [a.localToWorld(new Vector3()).distanceTo(b.localToWorld(new Vector3())),new Vector3(0,0,-1).transformDirection(a.matrixWorld).dot(new Vector3(0,0,-1).transformDirection(b.matrixWorld))];})()');
   assert(seat[0]<1e-6 && seat[1]>.999999);
   await click('[data-tab=rays]');await click('#rayOn');await wait('document.querySelector("#rayResult").textContent.includes("Add an N-LHP-111")');
   await run('OSS.addPart("newport_N-LHP-111",{type:"hole",x:0,z:0})');await wait('document.querySelector("#rayResult").textContent.includes("Escaped")');
   console.log('PASS ordinary layout, empty-source message and seated mirror following holder tilt.');
+  await checkRotationHandles({run,send,wait,click,move,pause,atExample,dims});
   assert.equal(errors.length,0,errors.join('\n'));
 }finally{if(ws)ws.close();browser.kill();server.close();}
