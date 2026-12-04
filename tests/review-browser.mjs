@@ -92,5 +92,24 @@ try {
   assert.deepEqual((await systems()).optical.a,[0,50.8,0]);await pause(120);
   await send('Page.reload');await wait('!!window.OSS && !document.querySelector("#wRestore").hidden');await click('#wRestore');await wait('OSS.groups.size===1');
   assert.deepEqual((await systems()).optical.a,[0,50.8,0]);console.log('PASS axis creation, duplicate rejection, show/hide, separate board guide, undo/redo and reload.');
+  await click('[data-tab=reference]');await run('document.querySelector("#axisHeight").value="30.4"');await press('#axisDirection');
+  await run('OSS.addPart("newport_U100-G2K",{type:"hole",x:37.5,z:112.5})');await wait('OSS.groups.size===2');await click('[data-view=top]');await pause(150);
+  async function dragOptical(z,alt=false){
+    // Aim at solid material on the fixed side, clear of the optic opening.
+    const p=await run('(()=>{const g=OSS.groups.get(2),f=g.userData.referenceFrame;const v=f.position.clone().set(-18,0,5);f.localToWorld(v);return OSS.project(v.x,v.y,v.z)})()');
+    const dest=await run('OSS.project(37.5,OSS.state().parts.find(p=>p.uid===2).lift||0,'+z+')');
+    await move(10,10);await pause(450);
+    await move(...p);await send('Input.dispatchMouseEvent',{type:'mousePressed',x:p[0],y:p[1],button:'left',clickCount:1});
+    for(let i=1;i<=7;i++)await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:p[0]+(dest[0]-p[0])*i/7,y:p[1]+(dest[1]-p[1])*i/7,buttons:1,modifiers:alt?1:0});
+    const hint=await run('document.querySelector("#status").textContent');
+    await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:dest[0],y:dest[1],button:'left',clickCount:1,modifiers:alt?1:0});await pause(90);return hint;
+  }
+  const opt=()=>run('OSS.state().parts.find(p=>p.uid===2)');
+  let hint=await dragOptical(20);assert.match(hint,/guide only/);assert.equal((await opt()).z,12.5);
+  await click('#btnUndo');await pause(150);await click('#axisSnap');hint=await dragOptical(20);assert.match(hint,/release to align/);
+  assert(Math.abs((await opt()).z-17.5)<0.001);assert(Math.abs((await opt()).lift-5)<.001);assert.equal((await opt()).rot,0);
+  await click('#btnUndo');await pause(150);
+  hint=await dragOptical(22,true);assert(!hint.includes('release to align'));assert(Math.abs((await opt()).z-17.5)>1);
+  console.log('PASS real drag: default hole snap, guide preview, optional 3D snap, Alt bypass, rotation preserved.');
   assert.equal(errors.length,0,errors.join('\n'));
 }finally{if(ws)ws.close();browser.kill();server.close();}

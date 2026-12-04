@@ -676,24 +676,29 @@ renderer.domElement.addEventListener('pointermove', e => {
   if (!drag.moved) { // detach to world for preview
     drag.moved = true;
     const g = drag.g; const wq = new THREE.Quaternion(); g.getWorldQuaternion(wq);
-    partsRoot.attach(g); drag.ghostRot = g.rotation.y;
+    partsRoot.attach(g);
+    if (partOf(drag.uid).parent) { g.updateMatrixWorld(); const m=g.matrixWorld.elements; drag.worldYaw=THREE.MathUtils.radToDeg(Math.atan2(m[8],m[10])); }
   }
   drag.target = snapTarget(e, drag.excl, drag.lift);
   placeGhost(drag.g, drag.target, drag.lift);
+  previewAlignment(e,drag);
 });
 renderer.domElement.addEventListener('pointerup', e => {
   controls.enabled = true; snapRing.visible = false;
   if (!drag) return;
   const d = drag; drag = null;
+  alignmentLine.visible=false;
+  if (d.moved && e.altKey) { setNdc(e); d.target=snapTarget(e,d.excl,d.lift); }
   if (!d.moved) { showHover(d.uid, e); return; }
   if (!d.target) { rebuild(); status(''); return; }
   const p = partOf(d.uid); const t = d.target;
   if (t.type === 'stack') { p.parent = t.parent; p.off = 0; p.lift = 0; }
-  else { if (!onBoard(t.x, t.z)) { rebuild(); status('Dropped outside the breadboard — move cancelled'); return; } p.parent = null; p.x = t.x; p.z = t.z; p.off = 0; p.lift = d.lift; }
+  else { if (!onBoard(t.x, t.z)) { rebuild(); status('Dropped outside the breadboard — move cancelled'); return; } p.parent = null; p.x = t.x; p.z = t.z; p.off = 0; p.lift = t.lift ?? d.lift; if (d.worldYaw != null) p.rot=d.worldYaw; }
   status(''); commit(); renderInspector();
 });
 
 renderer.domElement.addEventListener('pointercancel', () => {
+  alignmentLine.visible=false;
   if (drag?.moved) rebuild();
   drag = null; controls.enabled = true; snapRing.visible = false; status('');
 });
@@ -1256,6 +1261,34 @@ $('#axisDirection').onclick=()=>{
   const a=new THREE.Vector3(0,height,0), rad=THREE.MathUtils.degToRad(angle);
   setAxis(a,a.clone().add(new THREE.Vector3(Math.cos(rad),0,Math.sin(rad))));
 };
+
+const alignmentLine=guideLine(0x70e5db);
+function previewAlignment(e,d) {
+  alignmentLine.visible=false;
+  const kind=axisKind(), def=axesForBoard()[kind];
+  if (!def?.visible || !d.target || d.target.type==='stack' || e.altKey) return;
+  const opticalRefs=references(partSpec(d.uid)).filter(r=>r.optical);
+  if (opticalRefs.length!==1) return;
+  const frame=d.g.userData.referenceFrame;
+  const center=frame.localToWorld(new THREE.Vector3(...opticalRefs[0].xyz));
+  const canSnap=$('#axisSnap').checked, raw=planeHit(d.lift);
+  if (canSnap && raw) center.add(new THREE.Vector3(raw.x-d.g.position.x,0,raw.z-d.g.position.z));
+  const a=new THREE.Vector3(...def.a), b=new THREE.Vector3(...def.b);
+  if (kind==='placement') a.y=b.y=center.y;
+  const dir=b.sub(a).normalize();
+  const foot=a.clone().addScaledVector(dir,center.clone().sub(a).dot(dir));
+  const delta=foot.clone().sub(center), offset=delta.length();
+  if (offset>Math.max(8,board.pitch*0.65)) return;
+  drawSegment(alignmentLine,center,foot);
+  const prefix=(kind==='placement'?'Plan':'Optical')+' offset '+offset.toFixed(2)+' mm';
+  if (!canSnap || !raw) {status(prefix+' · guide only');return;}
+  const x=raw.x+delta.x,z=raw.z+delta.z,lift=d.lift+delta.y;
+  if(lift < -1e-6 || !onBoard(x,z)) {status(prefix+' · outside placement limits');return;}
+  d.target={type:'axis',x,z,lift:Math.max(0,lift)};
+  d.g.position.set(x,d.target.lift,z);
+  snapRing.visible=true; snapRing.position.copy(foot);
+  status(prefix+' · release to align');
+}
 
 // ---------------------------------------------------------------- boot
 async function boot() {
