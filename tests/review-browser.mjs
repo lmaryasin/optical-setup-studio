@@ -79,5 +79,18 @@ try {
   assert.match(await value(),/3D 55\.80 mm/);await press('#endPick');
   assert.equal(await run('localStorage.getItem("oss.setup.v1")'),null);
   console.log('PASS browser ruler: pointer/touch exact distances, top/lift, counterbore, Escape and isolated session.');
+  await press('#axisPicks');await pick(-62.5,0,-262.5,'Tapped hole');await pick(-62.5,0,-262.5,'Tapped hole');
+  assert.match(await run('document.querySelector("#refPrompt").textContent'),/distinct/);
+  await pick(-62.5,55.8,-262.5,'Top bore');const systems=()=>run('OSS.state().axes[OSS.state().board]');
+  let axes=await systems();assert.equal(axes.optical.b[1],55.8);assert.equal(axes.optical.a[1],0);
+  await press('#axisVisible');assert.equal((await systems()).optical.visible,false);
+  await press('#btnUndo');await pause(80);assert.equal((await systems()).optical.visible,true);
+  await press('#btnRedo');await pause(80);assert.equal((await systems()).optical.visible,false);
+  await run('document.querySelector("#axisKind").value="placement";document.querySelector("#axisKind").dispatchEvent(new Event("change"))');await press('#axisDirection');
+  assert.deepEqual((await systems()).placement.a,[0,0,0]);await press('#axisReset');assert.equal((await systems()).placement,undefined);
+  await run('document.querySelector("#axisKind").value="optical";document.querySelector("#axisKind").dispatchEvent(new Event("change"))');await press('#axisDirection');
+  assert.deepEqual((await systems()).optical.a,[0,50.8,0]);await pause(120);
+  await send('Page.reload');await wait('!!window.OSS && !document.querySelector("#wRestore").hidden');await click('#wRestore');await wait('OSS.groups.size===1');
+  assert.deepEqual((await systems()).optical.a,[0,50.8,0]);console.log('PASS axis creation, duplicate rejection, show/hide, separate board guide, undo/redo and reload.');
   assert.equal(errors.length,0,errors.join('\n'));
 }finally{if(ws)ws.close();browser.kill();server.close();}

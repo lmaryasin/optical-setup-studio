@@ -300,3 +300,5 @@ button.theme-switch{display:inline-flex;align-items:center;gap:7px;white-space:n
 .instruments button[aria-pressed="true"]{background:var(--navy);color:var(--on-accent)}
 .sidetabs button{min-width:0}
 @media(max-width:520px){.sidetabs{flex-wrap:wrap}}
+
+.instruments h3:not(:first-child){margin-top:16px;border-top:1px solid var(--line);padding-top:10px}.axis-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:7px 0}.axis-fields input,.ref-field select{width:100%}.axis-fields label,.ref-field{display:block;font-size:12px;color:var(--mute)}

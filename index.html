@@ -96,6 +96,14 @@
     <h3>Measurement</h3>
     <div class="row"><button id="measureMode" type="button">Measure</button><button id="endPick" type="button" hidden>Done / Esc</button></div>
     <p id="refPrompt" role="status"></p><div id="refChoices"></div><output id="measurement"></output>
+    <h3>System axes</h3>
+    <label class="ref-field">Active axis <select id="axisKind"><option value="optical">Optical axis · 3D</option><option value="placement">Placement guide · board plane</option></select></label>
+    <div class="row"><button id="axisPicks">Pick two references</button><button id="axisReset">Reset</button></div>
+    <div class="axis-fields"><label>Bearing (°)<input type="number" id="axisAngle" value="0" step="any"></label>
+    <label>Height (mm)<input type="number" id="axisHeight" value="50.8" step="any" min="0"></label></div>
+    <button id="axisDirection">Set from board center</button>
+    <label class="chk"><input type="checkbox" id="axisVisible"> Show axis</label><output id="axisDetails"></output>
+
   </section>
   <section class="pane" id="pane-cover">
     <h3>Cover</h3>

@@ -349,6 +349,7 @@ async function rebuild() {
       partsRoot.add(g);
     }
   }
+  renderAxes();
   if (pickMode) renderPicks();
   refreshHover();
   const inspected = partOf(selected);
@@ -1144,12 +1145,18 @@ function startPicking(mode) {
   stopPicking(); setTool(null); hideHover(); sideTab('reference');
   pickMode=mode; controls.enabled=false; $('#endPick').hidden=false;
   $('#measureMode').setAttribute('aria-pressed',String(mode==='measure'));
-  setPrompt('Pick the first reference.');
+  setPrompt(mode==='axis'?'Pick axis origin.':'Pick the first reference.');
 }
 function acceptRef(ref) {
   if (!pickMode || !resolveRef(ref)) return;
   if (picked.length===2) picked=[];
   picked.push(ref); $('#refChoices').replaceChildren(); renderPicks();
+  if (pickMode==='axis') {
+    if (picked.length===1) { setPrompt('Pick a distinct second point.'); return; }
+    const [a,b]=picked.map(resolveRef);
+    if (!setAxis(a,b,picked.some(r=>r.kind==='surface'))) { picked.pop(); renderPicks(); }
+    return;
+  }
   setPrompt(picked.length===1?'Pick the second reference.':'Pick again to start another measurement.');
 }
 function pickReferences(e) {
@@ -1204,6 +1211,51 @@ window.addEventListener('keydown',e=>{
   if(e.key==='Escape') { e.preventDefault(); e.stopImmediatePropagation(); stopPicking(); }
   else if (!e.target.closest('input,select,textarea')) e.stopImmediatePropagation();
 },true);
+
+// Axis endpoints are board-world datums, fixed at definition time.
+const axisLines={optical:guideLine(0x4cd9ec),placement:guideLine(0xe89d52)};
+axisLines.placement.material.dispose();
+axisLines.placement.material=new THREE.LineDashedMaterial({color:0xe89d52,dashSize:9,gapSize:5,depthTest:false,depthWrite:false,toneMapped:false});
+const axisKind=()=>$('#axisKind').value;
+const axesForBoard=()=>state.axes?.[state.board] || {};
+function setAxis(a,b,approximate=false) {
+  const kind=axisKind(), start=a.clone(), end=b.clone();
+  if (kind==='placement') start.y=end.y=0;
+  if (start.distanceToSquared(end)<1e-8) { setPrompt('Choose distinct points along this axis.'); return false; }
+  const entry={a:start.toArray(),b:end.toArray(),visible:true,approximate};
+  state.axes ||= {}; state.axes[state.board] ||= {}; state.axes[state.board][kind]=entry;
+  stopPicking(); renderAxes(); commit(); return true;
+}
+function renderAxes() {
+  for (const [kind,line] of Object.entries(axisLines)) {
+    const def=board && axesForBoard()[kind];
+    line.visible=Boolean(def?.visible);
+    if (!line.visible) continue;
+    const a=new THREE.Vector3(...def.a), b=new THREE.Vector3(...def.b);
+    const d=b.sub(a).normalize().multiplyScalar(Math.max(board.W,board.L)*1.6);
+    const start=a.clone().sub(d), end=a.clone().add(d);
+    if(kind==='placement') start.y=end.y=0.12;
+    drawSegment(line,start,end);
+    if(kind==='placement') line.computeLineDistances();
+  }
+  const kind=axisKind(), def=axesForBoard()[kind];
+  $('#axisHeight').disabled=kind==='placement';
+  $('#axisVisible').disabled=$('#axisReset').disabled=!def;
+  $('#axisVisible').checked=Boolean(def?.visible);
+  $('#axisDetails').textContent=def ? (def.approximate?'Approximate axis':'Defined axis')+
+    ' · height at origin '+def.a[1].toFixed(2)+' mm' : '';
+}
+$('#axisKind').onchange=()=>{stopPicking();renderAxes();};
+$('#axisPicks').onclick=()=>startPicking('axis');
+$('#axisVisible').onchange=e=>{const def=axesForBoard()[axisKind()];if(def){def.visible=e.target.checked;renderAxes();commit();}};
+$('#axisReset').onclick=()=>{stopPicking();if (axesForBoard()[axisKind()]) {delete state.axes[state.board][axisKind()];renderAxes();commit();}};
+$('#axisDirection').onclick=()=>{
+  if (!board) { setPrompt('Choose a breadboard first.'); return; }
+  const angle=$('#axisAngle').valueAsNumber, height=axisKind()==='placement'?0:$('#axisHeight').valueAsNumber;
+  if (!Number.isFinite(angle) || !Number.isFinite(height) || height<0) { setPrompt('Enter a bearing and a nonnegative height.');return; }
+  const a=new THREE.Vector3(0,height,0), rad=THREE.MathUtils.degToRad(angle);
+  setAxis(a,a.clone().add(new THREE.Vector3(Math.cos(rad),0,Math.sin(rad))));
+};
 
 // ---------------------------------------------------------------- boot
 async function boot() {
