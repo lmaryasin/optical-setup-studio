@@ -7,7 +7,6 @@ import assert from 'node:assert/strict';
 import {setTimeout as pause} from 'node:timers/promises';
 
 const root=process.argv[2] || process.cwd();
-const work=path.dirname(root);
 const files={'.js':'text/javascript','.woff2':'font/woff2','.css':'text/css','.json':'application/json','.html':'text/html','.glb':'model/gltf-binary','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml'};
 const server=http.createServer(async (req,res)=>{
   try {
@@ -19,8 +18,9 @@ const server=http.createServer(async (req,res)=>{
 });
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
 const port=server.address().port;
-const profile=await fs.mkdtemp(path.join(os.tmpdir(),'oss-theme-check-'));
-const browser=spawn('C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',['--headless=new','--remote-debugging-port=0','--user-data-dir='+profile,'--no-first-run','--no-default-browser-check','--disable-background-networking','--use-angle=swiftshader','--enable-unsafe-swiftshader','about:blank'],{windowsHide:true,stdio:'ignore'});
+const profile=await fs.mkdtemp(path.join(os.tmpdir(),'oss-reference-review-'));
+const chrome=process.env.CHROME_PATH || (process.platform==='win32' ? 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe' : 'chromium');
+const browser=spawn(chrome,['--headless=new','--remote-debugging-port=0','--user-data-dir='+profile,'--no-first-run','--no-default-browser-check','--disable-background-networking','--use-angle=swiftshader','--enable-unsafe-swiftshader','about:blank'],{windowsHide:true,stdio:'ignore'});
 let ws;
 try {
   let devPort;
@@ -111,5 +111,57 @@ try {
   await click('#btnUndo');await pause(150);
   hint=await dragOptical(22,true);assert(!hint.includes('release to align'));assert(Math.abs((await opt()).z-17.5)>1);
   console.log('PASS real drag: default hole snap, guide preview, optional 3D snap, Alt bypass, rotation preserved.');
+  await click('[data-view=iso]');await click('[data-tab=reference]');
+  await run('OSS.addPart("newport_M-PS-2E",{type:"hole",x:-37.5,z:87.5});OSS.addPart("newport_M-PS-1E",{type:"hole",x:37.5,z:-87.5})');await wait('OSS.groups.size===4');await pause(150);
+  await press('#mountPick');await pick(-37.5,0,87.5,'M-PS-2E #3 · Bottom');
+  await pick(-62.5,55.8,-262.5,'M-SP-2 #1 · Top');
+  assert.match(await run('document.querySelector("#refPrompt").textContent'),/Incompatible/);
+  assert(await run('document.querySelector("#mountApply").disabled'));
+  await pick(-37.5,50.8,87.5,'M-PS-2E #3 · Top');
+  assert.match(await run('document.querySelector("#refPrompt").textContent'),/itself|descendants/);
+  const prec=await layout();await pick(37.5,25.4,-87.5,'M-PS-1E #4 · Top');
+  assert.equal(await layout(),prec);assert.match(await run('document.querySelector("#refPrompt").textContent'),/Preview/);
+  await press('#mountApply');await pause(120);
+  const joint=()=>run('OSS.state().parts.find(p=>p.uid===3)');
+  assert.deepEqual((await joint()).mate,{source:'bottom',target:'top'});assert.equal((await joint()).parent,4);
+  const poseError=()=>run('(async()=>{const T=await import("three");const a=OSS.groups.get(3).userData.referenceFrame,b=OSS.groups.get(4).userData.referenceFrame;const p=a.localToWorld(new T.Vector3()),q=b.localToWorld(new T.Vector3(0,25.4,0));const n=new T.Vector3(0,-1,0).transformDirection(a.matrixWorld),m=new T.Vector3(0,1,0).transformDirection(b.matrixWorld);return [p.distanceTo(q),n.dot(m)]})()');
+  let pe=await poseError();assert(pe[0]<1e-5 && pe[1]<-.99999);
+  await click('#btnUndo');await pause(80);assert.equal((await joint()).parent,null);await click('#btnRedo');await pause(80);assert.equal((await joint()).parent,4);
+  await run('OSS.select(4);OSS.rotate(35)');await pause(80);await click('[data-tab=inspect]');await click('#iTilt');await pause(100);
+  pe=await poseError();assert(pe[0]<1e-5 && pe[1]<-.99999,'tilted parent must carry seat center and orientation');
+  await send('Page.reload');await wait('!!window.OSS');await click('#wRestore');await wait('OSS.groups.size===4');
+  pe=await poseError();assert(pe[0]<1e-5 && pe[1]<-.99999);assert.equal((await joint()).parent,4);
+  await run('OSS.select(3)');await click('[data-tab=inspect]');await click('#pane-inspect [data-edit=land]');await pause(120);
+  assert.equal((await joint()).mate,undefined);assert.equal((await joint()).parent,null);
+  console.log('PASS mounting: incompatible and cyclic choices, explicit preview, seat coincidence/opposing normals, nested tilt, release, undo/redo and reload.');
+  // Legacy data is placed only in the disposable review slot.
+  await run('localStorage.setItem("oss.review.setup.v1",JSON.stringify({board:"newport_M-SA2-06x24",parts:[{uid:91,comp:"newport_M-SP-2",x:0,z:0,rot:0,parent:null}],covers:[]}))');
+  await send('Page.reload');await wait('!!window.OSS');await click('#wRestore');await wait('OSS.groups.has(91)');assert.equal(await run('OSS.state().axes'),undefined);
+  const legacy=await layout();await click('[data-tab=reference]');await press('#measureMode');await pick(0,50.8,0,'M-SP-2 #91 · Top');
+  await press('#endPick');assert.equal(await layout(),legacy);
+  const stageClear=()=>run('(()=>{const s=document.querySelector("#stage").getBoundingClientRect(),r=document.querySelector("#measurement").getBoundingClientRect();return r.right<=s.left+1||r.left>=s.right-1||r.top>=s.bottom-1||r.bottom<=s.top+1})()');
+  for (const width of [1440,390]) {
+    await dims(width,850);await pause(120);await press('#measureMode');await pick(0,50.8,0,'M-SP-2 #91 · Top');assert(await stageClear(),'readout overlaps geometry');
+    assert(await run('document.querySelector(".callout").hidden'));await press('#endPick');
+    await click('[data-view=iso]');const [x,y]=await run('OSS.project(0,25.4,0)');await move(x,y);await pause(150);
+    assert(await run('!document.querySelector(".callout").hidden'),'hover controls should still open');
+    const overlap=await run('(async()=>{const {Vector3}=await import("three");const f=OSS.groups.get(91).userData.referenceFrame,r=document.querySelector(".callout .cbox").getBoundingClientRect();let overlap=false;f.traverse(o=>{if(!o.isMesh)return;const a=o.geometry.attributes.position,p=new Vector3();for(let i=0;i<a.count;i++){p.fromBufferAttribute(a,i).applyMatrix4(o.matrixWorld);const [x,y]=OSS.project(p.x,p.y,p.z);if(x>r.left&&x<r.right&&y>r.top&&y<r.bottom)overlap=true;}});return overlap})()');
+    assert(!overlap,'hover card covers visible post');await move(1,1);await pause(400);
+  }
+  assert.equal(await run('localStorage.getItem("oss.setup.v1")'),null);
+  console.log('PASS legacy restore, wide/narrow readout and hover clearance, isolated storage.');
+  await dims(1440,900);await click('[data-view=top]');await pause(150);
+  // Drop slightly beside a counterbore; this point is outside the nearest tapped-hole capture radius.
+  const from=await run('OSS.project(0,35,0)'),to=await run('OSS.project(-60.5,0,-287.5)');
+  await move(...from);await send('Input.dispatchMouseEvent',{type:'mousePressed',x:from[0],y:from[1],button:'left',clickCount:1});
+  for(let i=1;i<=7;i++)await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:from[0]+(to[0]-from[0])*i/7,y:from[1]+(to[1]-from[1])*i/7,buttons:1});
+  assert.equal(await run('document.querySelector("#status").textContent'),'Free placement');
+  await send('Input.dispatchMouseEvent',{type:'mouseReleased',x:to[0],y:to[1],button:'left',clickCount:1});await pause(100);
+  let loose=await run('OSS.state().parts[0]');assert(Math.abs(loose.x+60.5)<1 && Math.abs(loose.x+62.5)>1);
+  // Same GLB path, custom identifier and no named geometry. The picker must mark a mesh hit approximate.
+  await run('(()=>{const c={...OSS.COMP.get("newport_M-SP-2"),id:"custom_review",part_number:"Review GLB",custom:true};OSS.COMP.set(c.id,c);OSS.addPart(c.id,{type:"free",x:0,z:0})})()');await wait('OSS.groups.size===2');
+  await click('[data-view=iso]');await press('#measureMode');await pick(0,30,0,'approximate surface');assert.match(await value(),/approximate surface/);
+  await pick(37.5,0,62.5,'112.5, 362.5');assert.match(await value(),/Approximate · 3D/);
+  console.log('PASS real drag across counterbore and approximate custom GLB measurement.');
   assert.equal(errors.length,0,errors.join('\n'));
 }finally{if(ws)ws.close();browser.kill();server.close();}

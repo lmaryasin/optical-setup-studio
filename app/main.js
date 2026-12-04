@@ -1,6 +1,7 @@
 // Optical Setup Studio — LEGO-style optical breadboard builder
 // Units: millimetres. World is Y-up; breadboard top surface at y = 0, centred on the origin.
 import * as THREE from 'three';
+import { pedestalJoint, mateProblem, jointMatrix } from './mounting.js';
 import { references, distances, boardRefs, worldPoint } from './references.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -340,7 +341,12 @@ async function rebuild() {
   for (const p of state.parts) {
     const g = groups.get(p.uid); if (!g) continue;
     const parent = p.parent && groups.get(p.parent);
-    if (parent && parent.userData.top) {
+    if (parent && p.mate) {
+      const pose=mountedPose(p,parent,g);
+      if (pose) { pose.decompose(g.position,g.quaternion,g.scale); parent.add(g); continue; }
+      delete p.mate; p.parent=null;
+    }
+    if (p.parent && parent && parent.userData.top) {
       g.position.copy(parent.userData.top); g.position.y += (p.off || 0);
       parent.add(g);
     } else {
@@ -351,6 +357,7 @@ async function rebuild() {
   }
   renderAxes();
   if (pickMode) renderPicks();
+  if (mountPreview.visible) clearMountPreview();
   refreshHover();
   const inspected = partOf(selected);
   if (inspected) syncPlacement($('#pane-inspect'), inspected);
@@ -436,7 +443,7 @@ let drag = null; // {uid, ghost, target, startX, startY, moved, newComp}
 function snapTarget(e, excl, lift = 0) {
   // 1) stacking onto a part that offers a free top anchor
   const hit = pickPart(excl);
-  if (hit && !e.altKey) {
+  if (hit && !e.altKey && $('#layoutStack').checked) {
     let uid = hit.uid;
     // climb to the top-most free anchor in that stack
     for (let guard = 0; guard < 20; guard++) {
@@ -459,7 +466,7 @@ function placeGhost(g, t, lift) {
     const pg = groups.get(t.parent); const wp = pg.localToWorld(pg.userData.top.clone());
     g.position.copy(wp);
     snapRing.visible = true; snapRing.position.set(wp.x, wp.y + 0.2, wp.z);
-    status(`Stack on ${COMP.get(partOf(t.parent).comp).part_number}`);
+    status(`Layout stack (fit unverified) on ${COMP.get(partOf(t.parent).comp).part_number}`);
   } else {
     g.position.set(t.x, lift, t.z);
     snapRing.visible = t.type === 'hole'; snapRing.position.set(t.x, 0.2, t.z);
@@ -527,7 +534,8 @@ function syncPlacement(el, p) {
   const output = $('[data-height]', el);
   if (!output) return;
   output.value = fmt(mountHeight(p)) + ' mm';
-  $('[data-edit="lower"]', el).disabled = liftOffset(p) <= minOffset(p);
+  for (const button of $$('[data-edit="raise"],[data-edit="ccw"],[data-edit="cw"],[data-edit="tilt"]',el)) button.disabled=Boolean(p.mate);
+  $('[data-edit="lower"]', el).disabled = Boolean(p.mate) || liftOffset(p) <= minOffset(p);
   $('[data-edit="land"]', el).disabled = !p.parent && !(p.lift > 0);
 }
 function refreshHover() {
@@ -659,6 +667,7 @@ renderer.domElement.addEventListener('pointerdown', e => {
   const hit = pickPart();
   if (hit) {
     select(hit.uid);
+    if (partOf(hit.uid).mate) {showHover(hit.uid,e);status('Use To board to release the mounted part.');return;}
     const g = groups.get(hit.uid);
     drag = { uid: hit.uid, startX: e.clientX, startY: e.clientY, moved: false, lift: partOf(hit.uid).parent ? 0 : (partOf(hit.uid).lift || 0), excl: subtree(hit.uid), g };
     controls.enabled = false;
@@ -739,11 +748,12 @@ function updateSelection() {
   const g = selected != null && groups.get(selected);
   if (g) { selBox.box.setFromObject(g.children[0]); selBox.visible = true; } else selBox.visible = false;
 }
-function rotate(step) { const p = partOf(selected); if (!p) return; p.rot = (((p.rot || 0) + step) % 360 + 360) % 360; commit(); renderInspector(); }
-function tilt() { const p = partOf(selected); if (!p) return; p.tilt = ((p.tilt || 0) + 1) % 4; commit(); renderInspector(); }
+function rotate(step) { const p = partOf(selected); if (!p || p.mate) return; p.rot = (((p.rot || 0) + step) % 360 + 360) % 360; commit(); renderInspector(); }
+function tilt() { const p = partOf(selected); if (!p || p.mate) return; p.tilt = ((p.tilt || 0) + 1) % 4; commit(); renderInspector(); }
 // Board X/Y map to world X/Z. A root's lift and a child's offset are measured at its mounting anchor.
 function liftOffset(p) { return (p.parent ? p.off : p.lift) || 0; }
 function mountHeight(p) {
+  if (p.mate && groups.has(p.uid)) return groups.get(p.uid).getWorldPosition(new THREE.Vector3()).y;
   if (!p.parent) return p.lift || 0;
   const parent = partOf(p.parent);
   return (parent ? mountHeight(parent) : 0) + (groups.get(p.parent)?.userData.top?.y || 0) + (p.off || 0);
@@ -760,6 +770,7 @@ function nudge(p, dx, dz) {
   return true;
 }
 function liftPart(p, dy) {
+  if (p.mate) return false;
   const before = liftOffset(p), after = Math.max(minOffset(p), before + dy);
   if (before === after) return false;
   if (p.parent) p.off = after;
@@ -775,7 +786,7 @@ function landPart(p) {
     if (!onBoard(m[12], m[14])) { status('Mounting point is outside the breadboard'); return false; }
     p.x = m[12]; p.z = m[14];
     p.rot = THREE.MathUtils.euclideanModulo(THREE.MathUtils.radToDeg(Math.atan2(m[8], m[10])), 360);
-    p.parent = null; p.off = 0;
+    p.parent = null; p.off = 0; delete p.mate;
   } else if (!p.lift) return false;
   p.lift = 0;
   return true;
@@ -803,7 +814,7 @@ function editModel(uid, action) {
   status('');
 }
 function slide(dy) {
-  const p = partOf(selected); if (!p || !p.parent) return;
+  const p = partOf(selected); if (!p || !p.parent || p.mate) return;
   const before = p.off || 0;
   const after = Math.max(minOffset(p), Math.min(Math.max(0, before), before + dy));
   if (after === before) return;
@@ -820,7 +831,7 @@ function duplicate() {
   let nx = p.x, nz = p.z;
   if (!p.parent) { const h = nearestHole(p.x + board.pitch * 2, p.z, board.pitch * 3) || { x: p.x + board.pitch * 2, z: p.z }; nx = h.x; nz = h.z; }
   for (const q of s) state.parts.push({ ...q, uid: map.get(q.uid), parent: q.uid === p.uid ? null : map.get(q.parent), x: q.uid === p.uid ? nx : q.x, z: q.uid === p.uid ? nz : q.z });
-  if (p.parent) { const n = state.parts.find(q => q.uid === map.get(p.uid)); n.parent = null; n.x = nx + board.pitch * 2; n.z = nz; }
+  if (p.parent) { const n = state.parts.find(q => q.uid === map.get(p.uid)); n.parent = null; delete n.mate; n.x = nx + board.pitch * 2; n.z = nz; }
   selected = map.get(p.uid); commit(); renderInspector();
 }
 
@@ -873,6 +884,10 @@ function renderInspector() {
     const button = e.target.closest('[data-edit]');
     if (button && !button.disabled) editModel(p.uid, button.dataset.edit);
   };
+  if (p.mate) {
+    for (const b of $$('#iRotL,#iRotR,#iTilt,#iUp,#iDn',el)) b.disabled=true;
+    $('.insp .nm',el).insertAdjacentHTML('afterend','<p class="muted">M4 pedestal joint · To board releases the seat.</p>');
+  }
   $('#iRotL').onclick = () => rotate(-5); $('#iRotR').onclick = () => rotate(5); $('#iTilt').onclick = tilt;
   $('#iDup').onclick = duplicate; $('#iDel').onclick = del;
   if (p.parent) { $('#iUp').onclick = () => slide(1); $('#iDn').onclick = () => slide(-1); }
@@ -1048,7 +1063,7 @@ function renderLib() {
       html += items.filter(c => c.category === cat).map(c => `<div class="item${c.custom ? ' custom' : ''}" draggable="true" data-comp="${c.id}" title="${esc(c.name)}">${thumbHtml(c).replace('<img', '<img loading="lazy"')}${c.custom ? `<span class="badge">Custom</span><span class="acts"><button data-a="edit" title="Edit name / category / orientation">✎</button><button data-a="export" title="Download GLB + thumbnail + library entry (to add it to the shared library on GitHub)">⤓</button><button data-a="del" title="Delete from this browser">✕</button></span>` : ''}<div class="pn">${esc(c.part_number)}</div><div class="nm"><span class="vd">${esc(c.vendor.replace(/ \(MKS\)/, ''))}</span> ${esc(c.name)}</div></div>`).join('');
     });
     $('#libCount').textContent = items.length + ' parts';
-    $('#libHint').textContent = items.length ? 'Drag a part onto the breadboard (or onto a post to stack it), or click to add it.' : '';
+    $('#libHint').textContent = items.length ? 'Drag a part onto the breadboard, or click to add it.' : '';
   } else {
     const items = BOARDS.boards.filter(b => b.vendor === libTab && (!f || (f === 'metric' || f === 'imperial' ? b.system === f : b.family === f)) && (b.part_number + ' ' + b.family + ' ' + b.W + 'x' + b.L).toLowerCase().includes(q));
     html = items.map(b => `<div class="item ${board?.meta.id === b.id ? 'cur' : ''}" data-board="${b.id}" title="${esc(b.family)}"><img loading="lazy" src="${b.thumb}" alt=""><div class="pn">${esc(b.part_number)}</div><div class="nm">${b.circular ? 'Ø' + fmt(b.W) : fmt(b.W) + ' × ' + fmt(b.L)} × ${fmt(b.T)} mm · ${esc(b.thread)}</div></div>`).join('');
@@ -1058,7 +1073,7 @@ function renderLib() {
   $$('.item[data-comp]', grid).forEach(el => {
     el.ondragstart = e => { e.dataTransfer.setData(dropTypes, el.dataset.comp); e.dataTransfer.effectAllowed = 'copy'; };
     $$('.acts button', el).forEach(b => b.onclick = ev => { ev.stopPropagation(); customAction(b.dataset.a, COMP.get(el.dataset.comp)); });
-    el.onclick = () => { const p = partOf(selected); const g = p && groups.get(p.uid); addPart(el.dataset.comp, g?.userData.top && !childOf(p.uid) ? { type: 'stack', parent: p.uid } : null); };
+    el.onclick = () => { const p = partOf(selected); const g = p && groups.get(p.uid); addPart(el.dataset.comp, $('#layoutStack').checked && g?.userData.top && !childOf(p.uid) ? { type: 'stack', parent: p.uid } : null); };
   });
   $$('.item[data-board]', grid).forEach(el => el.onclick = async () => { state.board = el.dataset.board; await loadBoard(state.board); clampParts(); commit(); frame('iso'); renderInspector(); renderLib(); });
 }
@@ -1140,6 +1155,7 @@ function renderPicks() {
 }
 function stopPicking() {
   const active=Boolean(pickMode);
+  clearMountPreview();
   pickMode=null; picked=[]; pickGesture=null; $('#refChoices').replaceChildren();
   $('#endPick').hidden=true; $('#measureMode').setAttribute('aria-pressed','false');
   setPrompt(''); renderPicks();
@@ -1150,10 +1166,12 @@ function startPicking(mode) {
   stopPicking(); setTool(null); hideHover(); sideTab('reference');
   pickMode=mode; controls.enabled=false; $('#endPick').hidden=false;
   $('#measureMode').setAttribute('aria-pressed',String(mode==='measure'));
+  if (mode==='mount') {setPrompt('Pick the moving M-PS-2E bottom seat.');return;}
   setPrompt(mode==='axis'?'Pick axis origin.':'Pick the first reference.');
 }
 function acceptRef(ref) {
   if (!pickMode || !resolveRef(ref)) return;
+  if (pickMode==='mount') return pickMount(ref);
   if (picked.length===2) picked=[];
   picked.push(ref); $('#refChoices').replaceChildren(); renderPicks();
   if (pickMode==='axis') {
@@ -1280,7 +1298,7 @@ function previewAlignment(e,d) {
   const delta=foot.clone().sub(center), offset=delta.length();
   if (offset>Math.max(8,board.pitch*0.65)) return;
   drawSegment(alignmentLine,center,foot);
-  const prefix=(kind==='placement'?'Plan':'Optical')+' offset '+offset.toFixed(2)+' mm';
+  const prefix=(def.approximate?'Approximate axis · ':'')+(kind==='placement'?'Plan':'Optical')+' offset '+offset.toFixed(2)+' mm';
   if (!canSnap || !raw) {status(prefix+' · guide only');return;}
   const x=raw.x+delta.x,z=raw.z+delta.z,lift=d.lift+delta.y;
   if(lift < -1e-6 || !onBoard(x,z)) {status(prefix+' · outside placement limits');return;}
@@ -1289,6 +1307,54 @@ function previewAlignment(e,d) {
   snapRing.visible=true; snapRing.position.copy(foot);
   status(prefix+' · release to align');
 }
+
+const mountPreview=new THREE.Group(); mountPreview.visible=false; overlay.add(mountPreview);
+const ghostMaterial=new THREE.MeshBasicMaterial({color:0x5fe4cf,transparent:true,opacity:.42,depthWrite:false,toneMapped:false});
+function clearMountPreview() {
+  mountPreview.visible=false; mountPreview.clear(); $('#mountApply').disabled=true;
+}
+const namedRef=(comp,id)=>references(comp).find(r=>r.id===id);
+function mountedPose(p,host,moving) {
+  const fixture=partOf(p.parent);
+  if (p.comp!==pedestalJoint.source.comp || fixture?.comp!==pedestalJoint.target.comp ||
+      p.mate.source!==pedestalJoint.source.id || p.mate.target!==pedestalJoint.target.id) return null;
+  return jointMatrix(host,moving,namedRef(COMP.get(fixture.comp),p.mate.target),namedRef(COMP.get(p.comp),p.mate.source),THREE);
+}
+function pickMount(ref) {
+  $('#refChoices').replaceChildren(); clearMountPreview();
+  if (picked.length!==1) picked=[];
+  if (!picked.length) {
+    if (ref.kind!=='part' || ref.id!==pedestalJoint.source.id || partOf(ref.uid)?.comp!==pedestalJoint.source.comp) {
+      setPrompt('Incompatible source. Pick the M-PS-2E bottom M4 tapped seat.');return;
+    }
+    picked=[ref];renderPicks();setPrompt('Pick the M-PS-1E top stud.');return;
+  }
+  const source=picked[0], issue=mateProblem(source,ref,state.parts);
+  if (issue) {setPrompt(issue);return;}
+  const moving=groups.get(source.uid), host=groups.get(ref.uid);
+  const pose=jointMatrix(host,moving,namedRef(partSpec(ref.uid),ref.id),namedRef(partSpec(source.uid),source.id),THREE);
+  moving.updateWorldMatrix(true,true); host.updateWorldMatrix(true,false);
+  const inv=moving.matrixWorld.clone().invert();
+  for (const uid of subtree(source.uid)) {
+    const member=groups.get(uid), ghost=member.children[0].clone(true);
+    ghost.traverse(obj=>{if(obj.isMesh){obj.material=ghostMaterial;obj.castShadow=false;obj.receiveShadow=false;}});
+    ghost.matrixAutoUpdate=false; ghost.matrix.multiplyMatrices(inv,member.matrixWorld);mountPreview.add(ghost);
+  }
+  mountPreview.matrixAutoUpdate=false;mountPreview.matrix.multiplyMatrices(host.matrixWorld,pose);
+  mountPreview.matrixWorldNeedsUpdate=true;mountPreview.visible=true;
+  picked.push(ref);renderPicks();
+  setPrompt('Preview · M4 stud into tapped seat. Centers coincide, faces oppose, catalog X directions align.');
+  $('#mountApply').disabled=false;
+}
+$('#mountPick').onclick=()=>startPicking('mount');
+$('#mountApply').onclick=()=>{
+  if (pickMode!=='mount' || !mountPreview.visible) return;
+  const [source,target]=picked, issue=mateProblem(source,target,state.parts);
+  if (issue) {clearMountPreview();setPrompt(issue);return;}
+  const p=partOf(source.uid);
+  p.parent=target.uid; p.off=0; p.lift=0; p.mate={source:source.id,target:target.id};
+  stopPicking();commit();renderInspector();setPrompt('Mounted · M4 pedestal joint.');
+};
 
 // ---------------------------------------------------------------- boot
 async function boot() {

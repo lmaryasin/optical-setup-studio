@@ -1,9 +1,14 @@
 // References are specified in un-oriented model coordinates, in millimetres.
 const posts = new Set(['newport_M-SP-2','newport_M-SP-3','newport_M-SP-3.5','newport_M-PS-1E','newport_M-PS-2E','newport_M-PS-3E','newport_M-PS-6E-T']);
+function postReferenceName(id,end) {
+  if(id==='newport_M-PS-1E' && end==='top') return 'Top M4 stud · shoulder center';
+  if(id==='newport_M-PS-2E' && end==='bottom') return 'Bottom M4 tapped seat · bore center';
+  return (end==='top'?'Top':'Bottom')+' bore / seating face';
+}
 export function references(c) {
   if (!c) return [];
   if (posts.has(c.id)) return ['bottom','top'].filter(k=>Array.isArray(c.anchors?.[k])).map(k=>({
-    id:k, name:(k==='top'?'Top':'Bottom')+' bore / seating face', xyz:c.anchors[k], normal:[0,k==='top'?1:-1,0]}));
+    id:k, name:postReferenceName(c.id,k), xyz:c.anchors[k], normal:[0,k==='top'?1:-1,0]}));
   if (c.id==='newport_U100-G2K') return [
     {id:'optic',name:'Optic seat · aperture center',xyz:[0,0,0],normal:[0,0,-1],optical:true},
     {id:'mount',name:'Mounting slot datum',xyz:c.anchors.bottom,normal:[0,-1,0]}];
