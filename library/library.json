@@ -75,7 +75,24 @@
     ],
     "top": null
    },
-   "snap": "hole"
+   "snap": "hole",
+   "examplePlacement": {
+    "bottom": [
+     0,
+     -25.4,
+     17.5
+    ],
+    "top": [
+     0,
+     0,
+     0
+    ],
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   }
   },
   {
    "id": "newport_9955-M",
@@ -317,7 +334,42 @@
     "bottom": "auto",
     "top": null
    },
-   "snap": "hole"
+   "snap": "hole",
+   "examplePlacement": {
+    "bottom": [
+     0,
+     -22.5,
+     -3.734
+    ],
+    "top": null,
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "optics": {
+    "type": "camera",
+    "center": [
+     0,
+     0,
+     9.501
+    ],
+    "normal": [
+     0,
+     0,
+     1
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "activeWidth": 7.06,
+    "activeHeight": 5.3,
+    "width": 45,
+    "height": 45
+   }
   },
   {
    "id": "newport_LT10-RR",
@@ -384,7 +436,40 @@
     "top": null
    },
    "snap": "hole",
-   "notes": "Vendor not identified in CAD; confirm supplier P/N."
+   "notes": "Vendor not identified in CAD; confirm supplier P/N.",
+   "examplePlacement": {
+    "bottom": [
+     0,
+     0,
+     1.6
+    ],
+    "top": null,
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "optics": {
+    "type": "lens",
+    "center": [
+     0,
+     0,
+     1.6
+    ],
+    "normal": [
+     0,
+     0,
+     1
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "radius": 12.5,
+    "focalLength": 750
+   }
   },
   {
    "id": "thk_KRF4-06-0200",
@@ -1641,7 +1726,40 @@
     "bottom": "auto",
     "top": null
    },
-   "snap": "hole"
+   "snap": "hole",
+   "examplePlacement": {
+    "bottom": [
+     0,
+     12.65,
+     12.7
+    ],
+    "top": null,
+    "rot_deg": [
+     90,
+     0,
+     0
+    ]
+   },
+   "optics": {
+    "type": "prism",
+    "center": [
+     0,
+     12.65,
+     0
+    ],
+    "normal": [
+     0,
+     0,
+     1
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "side": 25.4,
+    "index": 1.457
+   }
   },
   {
    "id": "newport_20QB20",
@@ -1905,7 +2023,24 @@
     "bottom": "auto",
     "top": null
    },
-   "snap": "hole"
+   "snap": "hole",
+   "examplePlacement": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": [
+     0,
+     31.75,
+     0
+    ],
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   }
   },
   {
    "id": "newport_M-PS-45-ULT",
@@ -2348,7 +2483,40 @@
     "top": null
    },
    "snap": "hole",
-   "notes": "Simplified model built from Newport datasheet dimensions — Newport publishes no CAD for this laser."
+   "notes": "Simplified model built from Newport datasheet dimensions — Newport publishes no CAD for this laser.",
+   "examplePlacement": {
+    "bottom": [
+     271.8,
+     0,
+     22.1
+    ],
+    "top": null,
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "optics": {
+    "type": "source",
+    "center": [
+     271.8,
+     0,
+     22.1
+    ],
+    "normal": [
+     1,
+     0,
+     0
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "diameter": 0.59,
+    "wavelength": 632.8
+   }
   },
   {
    "id": "newport_N-LHP-993",
@@ -2799,6 +2967,243 @@
     "top": null
    },
    "snap": "hole"
+  },
+  {
+   "id": "sketch_V65",
+   "part_number": "V65",
+   "name": "Paired laser V-saddles",
+   "vendor": "Sketch geometry",
+   "category": "Layout hardware",
+   "role": "support",
+   "description": "Paired laser V-saddles. Concept geometry for this layout. Hardware and attachment details are provisional.",
+   "files": {
+    "model": "library/components/sketch_V65/model.glb",
+    "thumb": "library/components/sketch_V65/thumb.png"
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": [
+     0,
+     65,
+     0
+    ]
+   },
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "specs": {
+    "status": "Concept geometry"
+   }
+  },
+  {
+   "id": "sketch_LH33.25",
+   "part_number": "LH33.25",
+   "name": "33.25 mm lens-holder pedestal",
+   "vendor": "Sketch geometry",
+   "category": "Layout hardware",
+   "role": "support",
+   "description": "33.25 mm lens-holder pedestal. Concept geometry for this layout. Hardware and attachment details are provisional.",
+   "files": {
+    "model": "library/components/sketch_LH33.25/model.glb",
+    "thumb": "library/components/sketch_LH33.25/thumb.png"
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": [
+     0,
+     33.25,
+     0
+    ]
+   },
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "specs": {
+    "status": "Concept geometry"
+   }
+  },
+  {
+   "id": "sketch_PT52.3",
+   "part_number": "PT52.3",
+   "name": "52.3 mm prism platform",
+   "vendor": "Sketch geometry",
+   "category": "Layout hardware",
+   "role": "support",
+   "description": "52.3 mm prism platform. Concept geometry for this layout. Hardware and attachment details are provisional.",
+   "files": {
+    "model": "library/components/sketch_PT52.3/model.glb",
+    "thumb": "library/components/sketch_PT52.3/thumb.png"
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": [
+     0,
+     52.3,
+     0
+    ]
+   },
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "specs": {
+    "status": "Concept geometry"
+   }
+  },
+  {
+   "id": "sketch_MP39.6",
+   "part_number": "MP39.6",
+   "name": "39.6 mm mirror-mount pedestal",
+   "vendor": "Sketch geometry",
+   "category": "Layout hardware",
+   "role": "support",
+   "description": "39.6 mm mirror-mount pedestal. Concept geometry for this layout. Hardware and attachment details are provisional.",
+   "files": {
+    "model": "library/components/sketch_MP39.6/model.glb",
+    "thumb": "library/components/sketch_MP39.6/thumb.png"
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": [
+     0,
+     39.6,
+     0
+    ]
+   },
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "specs": {
+    "status": "Concept geometry"
+   }
+  },
+  {
+   "id": "sketch_CS42.5",
+   "part_number": "CS42.5",
+   "name": "42.5 mm camera support",
+   "vendor": "Sketch geometry",
+   "category": "Layout hardware",
+   "role": "support",
+   "description": "42.5 mm camera support. Concept geometry for this layout. Hardware and attachment details are provisional.",
+   "files": {
+    "model": "library/components/sketch_CS42.5/model.glb",
+    "thumb": "library/components/sketch_CS42.5/thumb.png"
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": [
+     0,
+     42.5,
+     0
+    ]
+   },
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "specs": {
+    "status": "Concept geometry"
+   }
+  },
+  {
+   "id": "sketch_MIR25",
+   "part_number": "MIR25",
+   "name": "Nominal 25 mm mirror insert",
+   "vendor": "Sketch geometry",
+   "category": "Layout hardware",
+   "role": "optic",
+   "description": "Nominal 25 mm mirror insert. Concept geometry for this layout. Hardware and attachment details are provisional.",
+   "files": {
+    "model": "library/components/sketch_MIR25/model.glb",
+    "thumb": "library/components/sketch_MIR25/thumb.png"
+   },
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": null
+   },
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "specs": {
+    "status": "Concept geometry"
+   },
+   "references": [
+    {
+     "id": "layout-center",
+     "name": "Nominal layout center",
+     "optical": true,
+     "xyz": [
+      0,
+      0,
+      0
+     ]
+    }
+   ],
+   "optics": {
+    "type": "mirror",
+    "center": [
+     0,
+     0,
+     0
+    ],
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "radius": 12.5
+   }
   }
  ],
  "breadboards_index": "library/breadboards/index.json"

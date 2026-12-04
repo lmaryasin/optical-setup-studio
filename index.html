@@ -77,6 +77,7 @@
         <button type="button" data-wtab="Newport">Newport breadboards</button>
         <button type="button" data-wtab="Thorlabs">Thorlabs breadboards</button>
       </div>
+      <a class="w-example" href="?example=folded-65" target="_blank" rel="noopener">Explore the 65 mm optical layout ↗</a>
       <button type="button" class="w-restore" id="wRestore" hidden></button>
       <p class="w-hint">← pick one in the library on the left</p>
     </div>
@@ -90,6 +91,7 @@
     <button data-tab="cover">Cover</button>
     <button data-tab="bom">BOM</button>
     <button data-tab="reference">Tools</button>
+    <button data-tab="rays">Rays</button>
   </nav>
   <section class="pane on" id="pane-inspect"></section>
   <section class="pane instruments" id="pane-reference">
@@ -107,6 +109,35 @@
     <h3>Reference mounting</h3><p class="muted small">M-PS-2E bottom M4 seat onto M-PS-1E top M4 stud.</p><div class="row"><button id="mountPick">Pick mating references</button><button id="mountApply" disabled>Apply joint</button></div>
     <label class="chk"><input type="checkbox" id="layoutStack"> Allow unverified layout stacking</label>
 
+  </section>
+  <section class="pane instruments" id="pane-rays">
+    <h3>Ray simulation</h3>
+    <label class="chk"><input type="checkbox" id="rayOn"> Trace optical rays</label>
+    <div id="rayConfig" hidden>
+      <label class="ref-field">Laser source <select id="raySource"></select></label>
+      <label class="ref-field">Collimated beam diameter (mm) <input id="rayDiameter" type="number" min="0.001" max="100" step="any" required value="0.59"></label>
+      <span class="ray-key"><i></i>Computed rays · 632.8 nm</span>
+    </div>
+    <output id="rayResult" aria-live="polite"></output>
+    <details id="rayTraceDetails" hidden><summary>Chief-ray interactions</summary><ol id="rayEvents"></ol></details>
+    <output id="rayFocus"></output>
+    <section id="raySensorBlock" hidden>
+      <h3>Camera spot</h3>
+      <label class="ref-field">Detector <select id="rayCamera"></select></label>
+      <canvas id="raySpot" width="280" height="155" aria-label="Sampled ray positions on the camera sensor"></canvas>
+      <p id="rayPlane" class="muted small"></p><output id="rayHits"></output>
+    </section>
+    <div id="rayGuideControls" hidden>
+      <label class="chk"><input type="checkbox" id="rayGuide"> Show intended path <span class="ray-dash"></span></label>
+      <label class="chk"><input type="checkbox" id="rayLabels"> Show station names</label>
+      <label class="ref-field">Inspect station <select id="rayStation"></select></label>
+      <button type="button" id="rayRestoreExample">Restore example geometry</button>
+    </div>
+    <h3>65 mm example layouts</h3>
+    <a class="ray-example" href="?example=folded-65" target="_blank" rel="noopener">Original sketch ↗</a>
+    <a class="ray-example" href="?example=aligned-65" target="_blank" rel="noopener">Aligned prism folds ↗</a>
+    <p class="muted small">Both use a 900 × 600 mm board. The aligned version turns the beam 90° at each prism. Each example saves separately.</p>
+    <details><summary>Optical assumptions</summary><p>17 geometric rays from the N-LHP-111. The 10SR20 prism uses ideal faces and fused silica with n = 1.457. The Ø25 mm lens uses a paraxial thin-lens model. The mirror insert reflects at its front face.</p><p>The SP932U uses a 7.06 × 5.3 mm active area at an assumed plane. Select a lens or camera in Inspector to change focal length or sensor depth. The original sketch gives no focal lengths or prism angles.</p><p>Only declared optical surfaces and the breadboard take part in the trace. Mechanical shadows, diffraction, polarization, optical power and coating losses are outside this model.</p></details>
   </section>
   <section class="pane" id="pane-cover">
     <h3>Cover</h3>

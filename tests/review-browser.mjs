@@ -163,5 +163,53 @@ try {
   await click('[data-view=iso]');await press('#measureMode');await pick(0,30,0,'approximate surface');assert.match(await value(),/approximate surface/);
   await pick(37.5,0,62.5,'112.5, 362.5');assert.match(await value(),/Approximate · 3D/);
   console.log('PASS real drag across counterbore and approximate custom GLB measurement.');
+  const atExample=async id=>{
+    await send('Page.navigate',{url:'http://127.0.0.1:'+port+'/?example='+id});
+    await wait('window.OSS && OSS.state().example==="'+id+'" && !document.querySelector("#raySensorBlock").hidden');
+  };
+  const hits=()=>run('document.querySelector("#rayHits").textContent');
+  const normalSlot=await run('localStorage.getItem("oss.setup.v1")');
+  await dims(1440,900);await atExample('folded-65');
+  assert.equal(await run('OSS.groups.size'),17);
+  const centers=await run('(()=>OSS.state().parts.filter(p=>p.station).map(p=>{const f=OSS.groups.get(p.uid).userData.referenceFrame;return f.localToWorld(f.position.clone().fromArray(OSS.COMP.get(p.comp).optics.center)).y}))()');
+  assert.equal(centers.length,7);assert(centers.every(v=>Math.abs(v-65)<.001));
+  assert.match(await hits(),/^0 \/ 17/);
+  await click('#rayGuide');await wait('!OSS.state().rays.guide');assert.match(await hits(),/^0 \/ 17/);
+  console.log('PASS original sketch: seven centers at 65 mm and unforced camera miss.');
+  await atExample('aligned-65');assert.match(await hits(),/^17 \/ 17/);
+  const events=await run('document.querySelector("#rayEvents").textContent');
+  assert.equal((events.match(/total internal reflection/g)||[]).length,2);assert.match(events,/Mirror · reflection/);
+  assert.match(await hits(),/centroid \(-?0.000, -?0.000\)/);
+  const mounted=await run('OSS.state().parts.find(p=>p.station==="Mirror").parent');
+  await run('OSS.select('+mounted+')');await click('[data-tab=inspect]');await click('#iRotR');
+  await wait('document.querySelector("#rayHits").textContent.startsWith("0 / 17")');
+  await click('#btnUndo');await wait('document.querySelector("#rayHits").textContent.startsWith("17 / 17")');
+  await click('#btnRedo');await wait('document.querySelector("#rayHits").textContent.startsWith("0 / 17")');
+  await send('Page.reload');await wait('window.OSS && document.querySelector("#rayHits").textContent.startsWith("0 / 17")');
+  assert.equal(await run('localStorage.getItem("oss.setup.v1")'),normalSlot);
+  await click('#rayOn');await wait('document.querySelector("#raySensorBlock").hidden');await click('#rayOn');
+  await dims(390,850);await wait('!document.querySelector("#raySensorBlock").hidden');
+  const readable=await run('(()=>{const e=document.querySelector("#raySpot"),r=e.getBoundingClientRect(),p=document.querySelector("#pane-rays").getBoundingClientRect();return r.width>35&&r.left>=p.left-1&&r.right<=p.right+1})()');
+  assert(readable);
+  await dims(1440,900);await click('#rayRestoreExample');await wait('document.querySelector("#rayHits").textContent.startsWith("17 / 17")');
+  await click('#btnUndo');await wait('document.querySelector("#rayHits").textContent.startsWith("0 / 17")');
+  await click('#btnRedo');await wait('document.querySelector("#rayHits").textContent.startsWith("17 / 17")');
+  const selectStation=uid=>run('(()=>{const s=document.querySelector("#rayStation");s.value='+JSON.stringify(String(uid))+';s.dispatchEvent(new Event("change"));})()');
+  const lensUid=await run('OSS.state().parts.find(p=>p.station==="Lens 1").uid');await selectStation(lensUid);
+  await run('(()=>{const f=document.querySelector(".optical-parameter input");f.value=250;f.dispatchEvent(new Event("change"));})()');
+  await wait('OSS.state().parts.find(p=>p.station==="Lens 1").opticalSettings.focalLength===250');
+  await click('#btnUndo');
+  console.log('PASS aligned example: two real prism folds, camera centroid, nested mirror rotation, undo/redo, reload, reset, editable focal length, isolated storage and narrow readout.');
+
+  // Ordinary layouts can install an optic into an empty holder and trace without an example.
+  await send('Page.navigate',{url:'http://127.0.0.1:'+port+'/?review'});await wait('!!window.OSS');await click('#wRestore');await wait('OSS.groups.size>0');
+  await run('OSS.addPart("newport_U100-G2K",{type:"hole",x:0,z:0})');await wait('!!document.querySelector("#fitMirror")');
+  const host=await run('OSS.state().parts.at(-1).uid');await click('#fitMirror');await wait('OSS.state().parts.at(-1).comp==="sketch_MIR25" && OSS.groups.has(OSS.state().parts.at(-1).uid)');
+  await run('OSS.select('+host+')');await click('#iTilt');await wait('OSS.state().parts.find(p=>p.uid==='+host+').tilt===1');await pause(120);
+  const seat=await run('(async()=>{const {Vector3}=await import("three");const a=OSS.groups.get('+host+').userData.referenceFrame,b=OSS.groups.get(OSS.state().parts.at(-1).uid).userData.referenceFrame;return [a.localToWorld(new Vector3()).distanceTo(b.localToWorld(new Vector3())),new Vector3(0,0,-1).transformDirection(a.matrixWorld).dot(new Vector3(0,0,-1).transformDirection(b.matrixWorld))];})()');
+  assert(seat[0]<1e-6 && seat[1]>.999999);
+  await click('[data-tab=rays]');await click('#rayOn');await wait('document.querySelector("#rayResult").textContent.includes("Add an N-LHP-111")');
+  await run('OSS.addPart("newport_N-LHP-111",{type:"hole",x:0,z:0})');await wait('document.querySelector("#rayResult").textContent.includes("Escaped")');
+  console.log('PASS ordinary layout, empty-source message and seated mirror following holder tilt.');
   assert.equal(errors.length,0,errors.join('\n'));
 }finally{if(ws)ws.close();browser.kill();server.close();}

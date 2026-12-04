@@ -96,6 +96,18 @@ The U100-G2K optic-seat datum uses the model's coaxial 25.4 mm aperture at Z=0 a
 
 The first verified joint puts the [M-PS-2E](https://www.newport.com/p/M-PS-2E) bottom M4 tapped seat over the [M-PS-1E](https://www.newport.com/p/M-PS-1E) top M4 stud. The included stud is modeled. The placement transform aligns the centers and opposing normals and chooses catalog X clocking. Save the two stable reference ids and parent uid. New pairs need documented interface geometry and compatibility. Visual stacking is separately available under Tools.
 
+### Geometric rays
+
+**Properties → Rays** traces a collimated 632.8 nm beam from a selected N-LHP-111. The chief ray and 16 marginal samples intersect the nearest declared surface in 3D at each step. The teal dashed example guide joins the intended stations independently. Open `?example=folded-65` for the original sketch or `?example=aligned-65` for two orthogonal prism folds. Both have a separate persistent layout slot. Restore example geometry is undoable.
+
+An optional `optics` object in the catalog defines the model in raw GLB millimetres. Supply a center, unit normal and perpendicular up vector. The tracer resolves those through the actual scene graph, including catalog orientation, tilt, yaw and mounted parents. Supported surfaces are a finite front-surface mirror, bidirectional thin lens, finite uncoated right-angle prism, and rectangular detector. A bare U100-G2K has no reflective surface. Choose **Fit nominal mirror insert** in Inspector to install the mirror at its aperture. Example hardware labeled “Sketch geometry” represents nominal supports.
+
+The prism uses Snell’s law at each interface, total internal reflection above the critical angle, and a constant fused-silica index of 1.457 at the HeNe line. Lens power uses paraxial slopes. A geometric waist is reported only inside an uninterrupted segment shared by all 17 samples. Camera samples report local millimetres on a 7.06 × 5.3 mm active area. The front aperture is the default nominal sensor plane. Inspector accepts a measured sensor depth or a different lens focal length. Sample counts and spot radii describe geometrical rays, not intensity, diffraction or instrument performance. Mechanical housings and unregistered STEP meshes are omitted from propagation.
+
+Optical constants and geometric reference material: [Corning HPFS data](https://www.corning.com/media/worldwide/csm/documents/HPFS_Product_Brochure_All_Grades_2022_6.pdf), [Ophir SP932U specifications](https://www.ophiropt.com/en/p/SP932U), and [OpenStax, geometrical optics](https://openstax.org/books/physics/pages/16-key-equations).
+
+Run `node tests/ray-optics.mjs` for the analytic fixtures. The existing browser suite also exercises both example layouts, their separate saves, the sensor results and rotating the mounted mirror.
+
 ### Review and regression checks
 
 Serve the checkout over HTTP and open `/?review` for a separate layout storage key. Under **Properties → Tools** pick Measure, define axes, or preview a joint. Bearings are measured from board +X toward +Y. Axes are fixed design datums in the board coordinate system at the time they are defined.

@@ -1,6 +1,8 @@
 // Optical Setup Studio — LEGO-style optical breadboard builder
 // Units: millimetres. World is Y-up; breadboard top surface at y = 0, centred on the origin.
 import * as THREE from 'three';
+import {createRayPanel} from './ray-panel.js';
+import {exampleId, readExample} from './examples.js';
 import { pedestalJoint, mateProblem, jointMatrix } from './mounting.js';
 import { references, distances, boardRefs, worldPoint } from './references.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -10,7 +12,7 @@ import { loadCustomParts, openCustomDialog, deleteCustomPart, exportCustomPart }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const STORE = new URLSearchParams(location.search).has('review') ? 'oss.review.setup.v1' : 'oss.setup.v1';
+const STORE = exampleId ? 'oss.example.'+exampleId+'.v1' : new URLSearchParams(location.search).has('review') ? 'oss.review.setup.v1' : 'oss.setup.v1';
 const DEFAULT_BOARD = 'newport_M-SA2-12';
 
 // ---------------------------------------------------------------- state
@@ -263,8 +265,8 @@ const loader = new GLTFLoader();
 const modelCache = new Map();  // key comp|tilt -> Promise<{proto, top, size}>
 const isDefaultSW = c => c.b > 0.5 && c.b >= c.r && c.b - Math.min(c.r, c.g) < 0.35 && Math.min(c.r, c.g, c.b) > 0.45;
 
-function prepModel(comp, tilt) {
-  const key = comp.id + '|' + tilt;
+function prepModel(comp, tilt, placement = null) {
+  const key = comp.id + '|' + tilt + (placement ? '|example' : '');
   if (modelCache.has(key)) return modelCache.get(key);
   const p = (async () => {
     let obj;
@@ -291,19 +293,19 @@ function prepModel(comp, tilt) {
         o.material = Array.isArray(o.material) ? o.material.map(fix) : fix(o.material);
       });
     }
-    const rot = comp.orient?.rot_deg || [0, 0, 0];
+    const rot = placement?.rot_deg || comp.orient?.rot_deg || [0, 0, 0];
     const inner = new THREE.Group(); inner.name = 'oss.catalog-frame'; inner.add(obj);
     inner.rotation.set(THREE.MathUtils.degToRad(rot[0]), THREE.MathUtils.degToRad(rot[1]), THREE.MathUtils.degToRad(rot[2]), 'XYZ');
     const tiltG = new THREE.Group(); tiltG.add(inner); tiltG.rotation.x = tilt * Math.PI / 2;
     tiltG.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(tiltG);
     let bottom;
-    const ab = comp.anchors?.bottom;
+    const ab = (placement || comp.anchors)?.bottom;
     if (Array.isArray(ab) && tilt === 0) bottom = new THREE.Vector3(...ab).applyEuler(inner.rotation);
     else bottom = new THREE.Vector3((box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2);
     const wrap = new THREE.Group(); wrap.add(tiltG); tiltG.position.copy(bottom).negate();
     let top = null;
-    const at = comp.anchors?.top;
+    const at = (placement || comp.anchors)?.top;
     if (Array.isArray(at)) {
       top = new THREE.Vector3(...at).applyEuler(inner.rotation).applyEuler(tiltG.rotation).sub(bottom);
     } else if (at) {
@@ -325,7 +327,7 @@ async function rebuild() {
   const prepared = new Map();
   await Promise.all(state.parts.map(async p => {
     const c = COMP.get(p.comp); if (!c) return;
-    prepared.set(p.uid, await prepModel(c, p.tilt || 0));
+    prepared.set(p.uid, await prepModel(c, p.tilt || 0, p.useExamplePlacement ? c.examplePlacement : null));
   }));
   if (token !== buildToken) return;
   partsRoot.clear(); groups.clear();
@@ -347,7 +349,14 @@ async function rebuild() {
       delete p.mate; p.parent=null;
     }
     if (p.parent && parent && parent.userData.top) {
-      g.position.copy(parent.userData.top); g.position.y += (p.off || 0);
+      g.position.copy(parent.userData.top);
+      if (p.followSeat) {
+        // The catalog orientation is already in the prepared seat. A user tilt
+        // lives inside the carrier mesh and must also turn the mounted optic.
+        const seatTilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),(partOf(p.parent).tilt||0)*Math.PI/2);
+        g.position.add(new THREE.Vector3(0,p.off||0,0).applyQuaternion(seatTilt));
+        g.quaternion.premultiply(seatTilt);
+      } else g.position.y += (p.off || 0);
       parent.add(g);
     } else {
       p.parent = null;
@@ -356,6 +365,7 @@ async function rebuild() {
     }
   }
   renderAxes();
+  rayPanel.schedule();
   if (pickMode) renderPicks();
   if (mountPreview.visible) clearMountPreview();
   refreshHover();
@@ -691,6 +701,7 @@ renderer.domElement.addEventListener('pointermove', e => {
   drag.target = snapTarget(e, drag.excl, drag.lift);
   placeGhost(drag.g, drag.target, drag.lift);
   previewAlignment(e,drag);
+  if(state.rays?.enabled || state.example)rayPanel.schedule();
 });
 renderer.domElement.addEventListener('pointerup', e => {
   controls.enabled = true; snapRing.visible = false;
@@ -701,6 +712,7 @@ renderer.domElement.addEventListener('pointerup', e => {
   if (!d.moved) { showHover(d.uid, e); return; }
   if (!d.target) { rebuild(); status(''); return; }
   const p = partOf(d.uid); const t = d.target;
+  delete p.followSeat;
   if (t.type === 'stack') { p.parent = t.parent; p.off = 0; p.lift = 0; }
   else { if (!onBoard(t.x, t.z)) { rebuild(); status('Dropped outside the breadboard — move cancelled'); return; } p.parent = null; p.x = t.x; p.z = t.z; p.off = 0; p.lift = t.lift ?? d.lift; if (d.worldYaw != null) p.rot=d.worldYaw; }
   status(''); commit(); renderInspector();
@@ -731,7 +743,7 @@ function addPart(id, t) {
   const c = COMP.get(id); if (!c) return;
   if (!board) { status('Choose a breadboard first — open the Newport or Thorlabs boards tab.'); const w = $('#welcome'); w.classList.remove('nudge'); void w.offsetWidth; w.classList.add('nudge'); return; }
   const p = { uid: uidSeq++, comp: id, x: 0, z: 0, rot: 0, tilt: 0, parent: null, off: 0 };
-  if (t?.type === 'stack') p.parent = t.parent;
+  if (t?.type === 'stack') {p.parent=t.parent;if(t.followSeat)p.followSeat=true;}
   else if (t && onBoard(t.x, t.z)) { p.x = t.x; p.z = t.z; }
   else { // first free hole near the centre
     const used = new Set(state.parts.filter(q => !q.parent).map(q => fmt(q.x) + ',' + fmt(q.z)));
@@ -753,7 +765,7 @@ function tilt() { const p = partOf(selected); if (!p || p.mate) return; p.tilt =
 // Board X/Y map to world X/Z. A root's lift and a child's offset are measured at its mounting anchor.
 function liftOffset(p) { return (p.parent ? p.off : p.lift) || 0; }
 function mountHeight(p) {
-  if (p.mate && groups.has(p.uid)) return groups.get(p.uid).getWorldPosition(new THREE.Vector3()).y;
+  if ((p.mate || p.useExamplePlacement || p.followSeat) && groups.has(p.uid)) return groups.get(p.uid).getWorldPosition(new THREE.Vector3()).y;
   if (!p.parent) return p.lift || 0;
   const parent = partOf(p.parent);
   return (parent ? mountHeight(parent) : 0) + (groups.get(p.parent)?.userData.top?.y || 0) + (p.off || 0);
@@ -786,7 +798,7 @@ function landPart(p) {
     if (!onBoard(m[12], m[14])) { status('Mounting point is outside the breadboard'); return false; }
     p.x = m[12]; p.z = m[14];
     p.rot = THREE.MathUtils.euclideanModulo(THREE.MathUtils.radToDeg(Math.atan2(m[8], m[10])), 360);
-    p.parent = null; p.off = 0; delete p.mate;
+    p.parent = null; p.off = 0; delete p.mate; delete p.followSeat;
   } else if (!p.lift) return false;
   p.lift = 0;
   return true;
@@ -831,6 +843,7 @@ function duplicate() {
   let nx = p.x, nz = p.z;
   if (!p.parent) { const h = nearestHole(p.x + board.pitch * 2, p.z, board.pitch * 3) || { x: p.x + board.pitch * 2, z: p.z }; nx = h.x; nz = h.z; }
   for (const q of s) state.parts.push({ ...q, uid: map.get(q.uid), parent: q.uid === p.uid ? null : map.get(q.parent), x: q.uid === p.uid ? nx : q.x, z: q.uid === p.uid ? nz : q.z });
+  for (const uid of map.values()) delete partOf(uid).station;
   if (p.parent) { const n = state.parts.find(q => q.uid === map.get(p.uid)); n.parent = null; delete n.mate; n.x = nx + board.pitch * 2; n.z = nz; }
   selected = map.get(p.uid); commit(); renderInspector();
 }
@@ -879,6 +892,7 @@ function renderInspector() {
     <table class="kv"><tr><td>position</td><td>${pos}</td></tr><tr><td>rotation</td><td>${p.rot || 0}°${p.tilt ? ' · tilt ' + p.tilt * 90 + '°' : ''}</td></tr></table>
     <p>${esc(c.description)}</p><table class="kv">${spec}</table>${c.notes ? `<p class="note">${esc(c.notes)}</p>` : ''}
     ${c.url ? `<p><a href="${c.url}" target="_blank" rel="noopener">Vendor page ↗</a></p>` : ''}</div>`;
+  addOpticalControls(el,p,c);
   syncPlacement(el, p);
   $('.placement', el).onclick = e => {
     const button = e.target.closest('[data-edit]');
@@ -891,6 +905,31 @@ function renderInspector() {
   $('#iRotL').onclick = () => rotate(-5); $('#iRotR').onclick = () => rotate(5); $('#iTilt').onclick = tilt;
   $('#iDup').onclick = duplicate; $('#iDel').onclick = del;
   if (p.parent) { $('#iUp').onclick = () => slide(1); $('#iDn').onclick = () => slide(-1); }
+}
+function addOpticalControls(el,p,c) {
+  const type=c.optics?.type;
+  if(type==='lens' || type==='camera'){
+    const lens=type==='lens', key=lens?'focalLength':'sensorDepth';
+    const label=document.createElement('label');label.className='optical-parameter';
+    label.textContent=lens?'Trace focal length (mm)':'Assumed sensor depth (mm)';
+    const field=document.createElement('input');field.type='number';field.step='any';field.required=true;
+    if(!lens){field.min=0;field.max=26;}
+    field.value=p.opticalSettings?.[key] ?? (lens?c.optics.focalLength:0);
+    field.onchange=()=>{
+      const value=field.valueAsNumber;field.setCustomValidity(lens && value===0?'Use a nonzero focal length.':'');
+      if(!field.reportValidity())return;
+      p.opticalSettings={...p.opticalSettings,[key]:value};commit();
+    };
+    label.append(field);el.querySelector('.nm').after(label);
+  }
+  if(c.id==='newport_U100-G2K' && !childOf(p.uid)){
+    const insert=document.createElement('button');insert.textContent='Fit nominal mirror insert';insert.id='fitMirror';
+    insert.onclick=()=>{
+      if(childOf(p.uid))return;
+      p.useExamplePlacement=true;addPart('sketch_MIR25',{type:'stack',parent:p.uid,followSeat:true});
+    };
+    el.querySelector('.nm').after(insert);
+  }
 }
 function thumbHtml(c) { return c.files?.thumb ? `<img src="${c.files.thumb}" alt="">` : `<img src="${procThumb(c)}" alt="">`; }
 function procThumb(c) {
@@ -1356,6 +1395,39 @@ $('#mountApply').onclick=()=>{
   stopPicking();commit();renderInspector();setPrompt('Mounted · M4 pedestal joint.');
 };
 
+const rayPanel=createRayPanel({
+  scene,stage,context:()=>({state,groups,catalog:COMP,board,camera}),
+  inspect:uid=>{select(uid);sideTab('inspect');},
+  change:(key,value)=>{if(board){state.rays={...state.rays,[key]:value};commit();}}
+});
+controls.addEventListener('change',()=>rayPanel.labels(camera));
+
+async function openOpticalExample(reset=false){
+  const previous=snapshot();
+  let saved;
+  try{saved=JSON.parse(localStorage.getItem(STORE));}catch{}
+  state=!reset && saved && BOARD.has(saved.board) && Array.isArray(saved.parts) ? saved : await readExample(exampleId);
+  if(reset){undoStack.push(previous);redoStack.length=0;selected=null;selCover=null;}
+  state.parts=state.parts.filter(p=>COMP.has(p.comp));
+  uidSeq=Math.max(1,...state.parts.map(p=>p.uid+1));
+  await loadBoard(state.board);await rebuild();lastSnap=snapshot();
+  $('#libTabs [data-tab="components"]').click();renderInspector();sideTab('rays');frame('iso');
+  // Frame the long edge horizontally while keeping every corner on screen.
+  controls.target.set(0,18,0);camera.position.set(-800,805,285);
+  const corners=[];for(const x of [-board.W/2,board.W/2])for(const z of [-board.L/2,board.L/2])for(const y of [-board.T,0])corners.push(new THREE.Vector3(x,y,z));
+  for(let i=0;i<45;i++){
+    controls.update();camera.updateMatrixWorld();
+    if(corners.every(p=>{const q=p.clone().project(camera);return Math.abs(q.x)<.91 && Math.abs(q.y)<.89;}))break;
+    camera.position.sub(controls.target).multiplyScalar(1.07).add(controls.target);
+  }
+  $('#viewName').textContent='Optical layout';
+}
+
+$('#rayRestoreExample').onclick=async e=>{
+  const button=e.currentTarget;button.disabled=true;
+  try{await openOpticalExample(true);}catch(error){status(error.message);}finally{button.disabled=false;}
+};
+
 // ---------------------------------------------------------------- boot
 async function boot() {
   [LIB, BOARDS] = await Promise.all([fetch('library/library.json', { cache: 'no-cache' }).then(r => r.json()), fetch('library/breadboards/index.json', { cache: 'no-cache' }).then(r => r.json())]);
@@ -1365,7 +1437,7 @@ async function boot() {
   resize(); unloadBoard();
   libTab = 'Newport'; $$('#libTabs button').forEach(x => x.classList.toggle('on', x.dataset.tab === libTab)); $('#btnStep').hidden = true;
   renderFilter(); renderLib();
-  await rebuild(); renderInspector();
+  if(exampleId)await openOpticalExample();else {await rebuild();renderInspector();}
   $('#loading').hidden = true;
   window.OSS = { state: () => state, restoreLast: () => $('#wRestore').click(), COMP, openUpload, customAction, addPart, select, rotate, groups, loadBoard, snapshot, setTool,
     project: (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; },

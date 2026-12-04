@@ -299,6 +299,24 @@ button.theme-switch{display:inline-flex;align-items:center;gap:7px;white-space:n
 #refChoices{display:grid;gap:4px}#refChoices button{text-align:left}
 .instruments button[aria-pressed="true"]{background:var(--navy);color:var(--on-accent)}
 .sidetabs button{min-width:0}
+
+/* Geometric ray results and the optional example labels. */
+#pane-rays .ref-field{margin:8px 0}
+#pane-rays output{display:block;margin:8px 0;overflow-wrap:anywhere}
+#pane-rays details{margin:10px 0;color:var(--ink2)}
+#pane-rays summary{cursor:pointer;font-weight:600}
+#rayEvents{padding-left:20px}
+#raySpot{display:block;width:100%;height:auto;border-radius:5px}
+#pane-rays [hidden],.ray-tag[hidden]{display:none}
+.ray-key{display:inline-flex;align-items:center;gap:7px;color:var(--ink2)}
+.ray-key i,.ray-dash{display:inline-block;width:20px;border-top:2px solid #ed873f}
+.ray-dash{border-top:2px dashed #22aa9f}
+.ray-example{display:inline-block;margin:2px 8px 3px 0}
+.ray-tag{position:absolute;left:0;top:0;pointer-events:none;z-index:2;padding:2px 6px;border-radius:3px;background:#193038eb;border:1px solid #577378;color:#f1fcfb;font:500 10px var(--sans);white-space:nowrap}
+.w-example{display:inline-block;margin-top:8px;color:var(--navy)}
+.optical-parameter{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0}
+.optical-parameter input{width:86px}
+
 @media(max-width:520px){.sidetabs{flex-wrap:wrap}}
 
 .instruments h3:not(:first-child){margin-top:16px;border-top:1px solid var(--line);padding-top:10px}.axis-fields{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:7px 0}.axis-fields input,.ref-field select{width:100%}.axis-fields label,.ref-field{display:block;font-size:12px;color:var(--mute)}

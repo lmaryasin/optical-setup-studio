@@ -1,0 +1,145 @@
+{
+  "board": "newport_M-SG-23-2",
+  "parts": [
+    {
+      "uid": 1,
+      "comp": "sketch_V65",
+      "x": -137.5,
+      "z": 112.5
+    },
+    {
+      "uid": 2,
+      "comp": "newport_N-LHP-111",
+      "rot": 90,
+      "parent": 1,
+      "useExamplePlacement": true,
+      "station": "Laser"
+    },
+    {
+      "uid": 3,
+      "comp": "sketch_LH33.25",
+      "x": -137.5,
+      "z": 37.5,
+      "rot": 180
+    },
+    {
+      "uid": 4,
+      "comp": "newport_M-LH-1A",
+      "parent": 3,
+      "useExamplePlacement": true
+    },
+    {
+      "uid": 5,
+      "comp": "lens_plano-convex_750mmFL",
+      "parent": 4,
+      "useExamplePlacement": true,
+      "station": "Lens 1"
+    },
+    {
+      "uid": 6,
+      "comp": "sketch_PT52.3",
+      "x": -137.5,
+      "z": -112.5,
+      "rot": -24.407037417145176
+    },
+    {
+      "uid": 7,
+      "comp": "newport_10SR20",
+      "parent": 6,
+      "useExamplePlacement": true,
+      "station": "Prism 1"
+    },
+    {
+      "uid": 8,
+      "comp": "sketch_PT52.3",
+      "x": 37.5,
+      "z": 87.5,
+      "rot": 147.6202646323934
+    },
+    {
+      "uid": 9,
+      "comp": "newport_10SR20",
+      "parent": 8,
+      "useExamplePlacement": true,
+      "station": "Prism 2"
+    },
+    {
+      "uid": 10,
+      "comp": "sketch_LH33.25",
+      "x": 87.5,
+      "z": -87.5,
+      "rot": 164.05460409907712
+    },
+    {
+      "uid": 11,
+      "comp": "newport_M-LH-1A",
+      "parent": 10,
+      "useExamplePlacement": true
+    },
+    {
+      "uid": 12,
+      "comp": "lens_plano-convex_750mmFL",
+      "parent": 11,
+      "useExamplePlacement": true,
+      "station": "Lens 2"
+    },
+    {
+      "uid": 13,
+      "comp": "sketch_MP39.6",
+      "x": 151.47110134203047,
+      "z": -273.0384214800279,
+      "rot": -232.97269795046142
+    },
+    {
+      "uid": 14,
+      "comp": "newport_U100-G2K",
+      "parent": 13,
+      "useExamplePlacement": true
+    },
+    {
+      "uid": 15,
+      "comp": "sketch_MIR25",
+      "parent": 14,
+      "station": "Mirror"
+    },
+    {
+      "uid": 16,
+      "comp": "sketch_CS42.5",
+      "x": -125.735,
+      "z": -262.5,
+      "rot": 90
+    },
+    {
+      "uid": 17,
+      "comp": "ophir_SP932U",
+      "parent": 16,
+      "useExamplePlacement": true,
+      "station": "Camera"
+    }
+  ],
+  "covers": [],
+  "axes": {
+    "newport_M-SG-23-2": {
+      "optical": {
+        "a": [
+          -137.5,
+          65,
+          112.5
+        ],
+        "b": [
+          -137.5,
+          65,
+          37.5
+        ],
+        "visible": false,
+        "approximate": false
+      }
+    }
+  },
+  "example": "folded-65",
+  "rays": {
+    "enabled": true,
+    "guide": true,
+    "labels": true
+  }
+}
