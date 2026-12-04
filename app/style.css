@@ -293,3 +293,10 @@ button.theme-switch{display:inline-flex;align-items:center;gap:7px;white-space:n
 .welcome.nudge .w-inner{animation:w-nudge .45s ease-out}
 @keyframes w-nudge{0%,100%{transform:none}25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
 @media (prefers-reduced-motion:reduce){.welcome.nudge .w-inner{animation:none}}
+
+.instruments output{display:block;white-space:pre-line;font:500 12px/1.65 var(--mono);overflow-wrap:anywhere}
+.instruments output:empty,.instruments p:empty{display:none}
+#refChoices{display:grid;gap:4px}#refChoices button{text-align:left}
+.instruments button[aria-pressed="true"]{background:var(--navy);color:var(--on-accent)}
+.sidetabs button{min-width:0}
+@media(max-width:520px){.sidetabs{flex-wrap:wrap}}

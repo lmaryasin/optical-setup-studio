@@ -1,6 +1,7 @@
 // Optical Setup Studio — LEGO-style optical breadboard builder
 // Units: millimetres. World is Y-up; breadboard top surface at y = 0, centred on the origin.
 import * as THREE from 'three';
+import { references, distances, boardRefs, worldPoint } from './references.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { loadCustomParts, openCustomDialog, deleteCustomPart, exportCustomPart } from './custom.js';
@@ -8,7 +9,7 @@ import { loadCustomParts, openCustomDialog, deleteCustomPart, exportCustomPart }
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const STORE = 'oss.setup.v1';
+const STORE = new URLSearchParams(location.search).has('review') ? 'oss.review.setup.v1' : 'oss.setup.v1';
 const DEFAULT_BOARD = 'newport_M-SA2-12';
 
 // ---------------------------------------------------------------- state
@@ -121,6 +122,7 @@ themeButton.addEventListener('click', () => {
 applyTheme();
 
 async function loadBoard(id) {
+  stopPicking();
   const meta = BOARD.get(id) || BOARD.get(DEFAULT_BOARD);
   const holesData = await (await fetch(meta.holes)).json();
   boardGroup.clear();
@@ -168,6 +170,7 @@ async function loadBoard(id) {
 }
 // blank work area (no breadboard chosen yet)
 function unloadBoard() {
+  stopPicking();
   boardGroup.clear(); floorGrid.clear(); dimGroup.clear(); board = null;
   $('#boardName').textContent = '—'; $('#tbSize').textContent = '—'; $('#tbGrid').textContent = '—';
   $$('.item[data-board]').forEach(e => e.classList.remove('cur'));
@@ -288,7 +291,7 @@ function prepModel(comp, tilt) {
       });
     }
     const rot = comp.orient?.rot_deg || [0, 0, 0];
-    const inner = new THREE.Group(); inner.add(obj);
+    const inner = new THREE.Group(); inner.name = 'oss.catalog-frame'; inner.add(obj);
     inner.rotation.set(THREE.MathUtils.degToRad(rot[0]), THREE.MathUtils.degToRad(rot[1]), THREE.MathUtils.degToRad(rot[2]), 'XYZ');
     const tiltG = new THREE.Group(); tiltG.add(inner); tiltG.rotation.x = tilt * Math.PI / 2;
     tiltG.updateMatrixWorld(true);
@@ -330,7 +333,7 @@ async function rebuild() {
     const g = new THREE.Group();
     const m = pm.proto.clone(true);
     m.traverse(o => { if (o.isMesh) o.userData.uid = p.uid; });
-    g.add(m); g.userData = { uid: p.uid, top: pm.top, size: pm.size, bounds: pm.bounds };
+    g.add(m); g.userData = { uid: p.uid, top: pm.top, size: pm.size, bounds: pm.bounds, referenceFrame: m.getObjectByName('oss.catalog-frame') };
     g.rotation.y = THREE.MathUtils.degToRad(p.rot || 0);
     groups.set(p.uid, g);
   }
@@ -346,6 +349,7 @@ async function rebuild() {
       partsRoot.add(g);
     }
   }
+  if (pickMode) renderPicks();
   refreshHover();
   const inspected = partOf(selected);
   if (inspected) syncPlacement($('#pane-inspect'), inspected);
@@ -1017,7 +1021,7 @@ function renderCovers() {
 }
 
 // ---------------------------------------------------------------- side tabs / misc UI
-function sideTab(t) { $$('#sideTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + t)); }
+function sideTab(t) { if (pickMode && t !== "reference") stopPicking(); $$('#sideTabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); $$('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + t)); }
 $$('#sideTabs button').forEach(b => b.onclick = () => sideTab(b.dataset.tab));
 $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
 $('#btnClear').onclick = () => { if (!state.parts.length && !state.covers.length) return; state.parts = []; state.covers = []; selected = null; selCover = null; commit(); renderInspector(); };
@@ -1095,6 +1099,111 @@ const libEl = $('aside.lib');
 libEl.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); libEl.classList.add('filedrop'); } });
 libEl.addEventListener('dragleave', e => { if (!libEl.contains(e.relatedTarget)) libEl.classList.remove('filedrop'); });
 libEl.addEventListener('drop', e => { if (!e.dataTransfer.files.length) return; e.preventDefault(); libEl.classList.remove('filedrop'); openUpload(e.dataTransfer.files[0]); });
+
+// ----------------------- design references (board top = world Y zero)
+const partSpec = uid => COMP.get(partOf(uid)?.comp);
+const resolveRef = ref => worldPoint(ref, board, groups, partSpec, THREE);
+let pickMode = null, picked = [], pickGesture = null, cachedBoard = null, boardPoints = [];
+function guideLine(color, points = false) {
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(6), 3));
+  const options = {color,depthTest:false,depthWrite:false,toneMapped:false};
+  const obj = points ? new THREE.Points(geometry,new THREE.PointsMaterial({...options,size:8,sizeAttenuation:false}))
+    : new THREE.Line(geometry,new THREE.LineBasicMaterial(options));
+  obj.frustumCulled=false; obj.renderOrder=12; obj.visible=false; overlay.add(obj);
+  return obj;
+}
+const measureLine=guideLine(0xffbd68), measureDots=guideLine(0xffbd68,true);
+function drawSegment(obj,a,b) {
+  obj.visible=Boolean(a && b);
+  if (!obj.visible) return;
+  const pos=obj.geometry.attributes.position;
+  pos.setXYZ(0,a.x,a.y,a.z); pos.setXYZ(1,b.x,b.y,b.z); pos.needsUpdate=true;
+}
+function setPrompt(msg) { $('#refPrompt').textContent=msg; }
+function renderPicks() {
+  const [a,b]=picked.map(resolveRef);
+  drawSegment(measureLine,a,b); drawSegment(measureDots,a,b || a);
+  let result=picked.map(r=>r.name).join(' → ');
+  if (a && b) {
+    const d=distances(a,b), f=n=>n.toFixed(2)+' mm';
+    result += '\n'+(picked.some(r=>r.kind==='surface')?'Approximate · ':'')+
+      '3D '+f(d.spatial)+'\nPlan '+f(d.plan)+' · Δ height '+f(d.height);
+  } else if (picked.length && (!a || (picked.length>1 && !b))) result+=' · reference unavailable';
+  $('#measurement').textContent=result;
+}
+function stopPicking() {
+  const active=Boolean(pickMode);
+  pickMode=null; picked=[]; pickGesture=null; $('#refChoices').replaceChildren();
+  $('#endPick').hidden=true; $('#measureMode').setAttribute('aria-pressed','false');
+  setPrompt(''); renderPicks();
+  if (active) controls.enabled=true;
+}
+function startPicking(mode) {
+  if (!board) { setPrompt('Choose a breadboard first.'); return; }
+  stopPicking(); setTool(null); hideHover(); sideTab('reference');
+  pickMode=mode; controls.enabled=false; $('#endPick').hidden=false;
+  $('#measureMode').setAttribute('aria-pressed',String(mode==='measure'));
+  setPrompt('Pick the first reference.');
+}
+function acceptRef(ref) {
+  if (!pickMode || !resolveRef(ref)) return;
+  if (picked.length===2) picked=[];
+  picked.push(ref); $('#refChoices').replaceChildren(); renderPicks();
+  setPrompt(picked.length===1?'Pick the second reference.':'Pick again to start another measurement.');
+}
+function pickReferences(e) {
+  if (cachedBoard !== board) { cachedBoard=board; boardPoints=boardRefs(board); }
+  const refs=boardPoints.slice(), hit=pickPart(), rect=renderer.domElement.getBoundingClientRect();
+  for (const [uid] of groups) for (const r of references(partSpec(uid)))
+    refs.push({kind:'part',uid,id:r.id,name:partSpec(uid).part_number+' #'+uid+' · '+r.name});
+  const radius=e.pointerType==='touch'?18:10, matches=[];
+  for (const ref of refs) {
+    const p=resolveRef(ref); if (!p) continue;
+    p.project(camera);
+    if (p.z < -1 || p.z > 1) continue;
+    const dist=Math.hypot(rect.left+(1+p.x)*rect.width/2-e.clientX,rect.top+(1-p.y)*rect.height/2-e.clientY);
+    if (dist<=radius) matches.push({ref,dist});
+  }
+  matches.sort((a,b)=>a.dist-b.dist);
+  const candidates=matches.map(m=>m.ref);
+  if (hit) {
+    const group=groups.get(hit.uid), comp=partSpec(hit.uid), named=references(comp);
+    for (const r of named) if (!candidates.some(c=>c.uid===hit.uid && c.id===r.id))
+      candidates.push({kind:'part',uid:hit.uid,id:r.id,name:comp.part_number+' #'+hit.uid+' · '+r.name});
+    if (!named.length) candidates.push({kind:'surface',uid:hit.uid,
+      xyz:group.userData.referenceFrame.worldToLocal(hit.point.clone()).toArray(),
+      name:comp.part_number+' #'+hit.uid+' · approximate surface'});
+  }
+  const choices=$('#refChoices'); choices.replaceChildren();
+  if (candidates.length===1) return acceptRef(candidates[0]);
+  if (!candidates.length) { setPrompt('Pick a hole center or a part.'); return; }
+  setPrompt('Choose the intended reference.');
+  for (const ref of candidates) {
+    const btn=document.createElement('button'); btn.textContent=ref.name;
+    btn.onclick=()=>acceptRef(ref); choices.appendChild(btn);
+  }
+}
+const canvas=renderer.domElement;
+for (const type of ['pointerdown','pointermove','pointerup','pointercancel']) {
+  canvas.addEventListener(type,e=>{
+    if (!pickMode) return;
+    e.stopImmediatePropagation();
+    if (type==='pointerdown' && e.isPrimary && e.button===0) {
+      pickGesture={id:e.pointerId,x:e.clientX,y:e.clientY}; canvas.setPointerCapture(e.pointerId);
+    } else if(type==='pointerup' && pickGesture?.id===e.pointerId) {
+      const g=pickGesture; pickGesture=null;
+      if (Math.hypot(g.x-e.clientX,g.y-e.clientY)<8) { setNdc(e); pickReferences(e); }
+    } else if(type==='pointercancel') pickGesture=null;
+  },true);
+}
+$('#measureMode').onclick=()=>pickMode==='measure'?stopPicking():startPicking('measure');
+$('#endPick').onclick=stopPicking;
+window.addEventListener('keydown',e=>{
+  if (!pickMode) return;
+  if(e.key==='Escape') { e.preventDefault(); e.stopImmediatePropagation(); stopPicking(); }
+  else if (!e.target.closest('input,select,textarea')) e.stopImmediatePropagation();
+},true);
 
 // ---------------------------------------------------------------- boot
 async function boot() {

@@ -89,8 +89,14 @@
     <button data-tab="inspect" class="on">Inspector</button>
     <button data-tab="cover">Cover</button>
     <button data-tab="bom">BOM</button>
+    <button data-tab="reference">Tools</button>
   </nav>
   <section class="pane on" id="pane-inspect"></section>
+  <section class="pane instruments" id="pane-reference">
+    <h3>Measurement</h3>
+    <div class="row"><button id="measureMode" type="button">Measure</button><button id="endPick" type="button" hidden>Done / Esc</button></div>
+    <p id="refPrompt" role="status"></p><div id="refChoices"></div><output id="measurement"></output>
+  </section>
   <section class="pane" id="pane-cover">
     <h3>Cover</h3>
     <p class="muted">Draw a cover on the breadboard. Corners snap to the hole grid (half-pitch). Visual only.</p>
