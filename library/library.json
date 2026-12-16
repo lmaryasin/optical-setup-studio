@@ -3204,6 +3204,348 @@
     ],
     "radius": 12.5
    }
+  },
+  {
+   "id": "newport_LQC1550-05E",
+   "part_number": "LQC1550-05E",
+   "name": "1550 nm / 5 mW diode laser (simplified)",
+   "category": "Light sources",
+   "vendor": "Newport (MKS)",
+   "role": "source",
+   "url": "https://www.newport.com/p/LQC1550-05E",
+   "description": "Simplified Ø38.1 × 157.5 mm envelope. Centered aperture assumed.",
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": null
+   },
+   "files": {
+    "model": "library/components/newport_LQC1550-05E/model.glb",
+    "thumb": "library/components/newport_LQC1550-05E/thumb.png"
+   },
+   "optics": {
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "type": "source",
+    "center": [
+     0,
+     19.05,
+     -78.75
+    ],
+    "wave": 1550
+   },
+   "price_usd": null,
+   "units": "mm",
+   "snap": "hole",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "specs": {
+    "wavelength": "1550 nm",
+    "power": "5 mW",
+    "size": "Ø38.1 × 157.5 mm"
+   }
+  },
+  {
+   "id": "newport_LQA1064-150E",
+   "part_number": "LQA1064-150E",
+   "name": "1064 nm / 150 mW diode laser (simplified)",
+   "category": "Light sources",
+   "vendor": "Newport (MKS)",
+   "role": "source",
+   "url": "https://www.newport.com/p/LQA1064-150E",
+   "description": "Simplified Ø38.1 × 157.5 mm envelope. Centered aperture assumed.",
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": null
+   },
+   "files": {
+    "model": "library/components/newport_LQA1064-150E/model.glb",
+    "thumb": "library/components/newport_LQA1064-150E/thumb.png"
+   },
+   "optics": {
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "type": "source",
+    "center": [
+     0,
+     19.05,
+     -78.75
+    ],
+    "wave": 1064
+   },
+   "price_usd": null,
+   "units": "mm",
+   "snap": "hole",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "specs": {
+    "wavelength": "1064 nm",
+    "power": "150 mW",
+    "size": "Ø38.1 × 157.5 mm"
+   }
+  },
+  {
+   "id": "newport_05BC17MB.3",
+   "part_number": "05BC17MB.3",
+   "name": "12.7 mm non-polarizing cube (simplified)",
+   "category": "Optics",
+   "vendor": "Newport (MKS)",
+   "role": "optic",
+   "url": "https://www.newport.com/p/05BC17MB.3",
+   "description": "1100–1600 nm. 1064 nm is out of band. Ideal diagonal only, no power prediction.",
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": null
+   },
+   "files": {
+    "model": "library/components/newport_05BC17MB.3/model.glb",
+    "thumb": "library/components/newport_05BC17MB.3/thumb.png"
+   },
+   "optics": {
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "normal": [
+     1,
+     0,
+     -1
+    ],
+    "type": "splitter",
+    "center": [
+     0,
+     6.35,
+     0
+    ],
+    "width": 17.960512242138307,
+    "height": 12.7
+   },
+   "price_usd": null,
+   "units": "mm",
+   "snap": "hole",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   },
+   "specs": {
+    "size": "12.7 mm cube",
+    "band": "1100–1600 nm"
+   }
+  },
+  {
+   "id": "sketch_V-IR65",
+   "part_number": "V-IR65",
+   "name": "Twin laser cradles (concept)",
+   "category": "Layout hardware",
+   "vendor": "Studio concept",
+   "role": "mount",
+   "url": null,
+   "description": "Concept support for 38.1 mm barrel.",
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": [
+     0,
+     45.95,
+     0
+    ]
+   },
+   "files": {
+    "model": "library/components/sketch_V-IR65/model.glb",
+    "thumb": "library/components/sketch_V-IR65/thumb.png"
+   },
+   "price_usd": null,
+   "units": "mm",
+   "snap": "hole",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "sketch_BS-65",
+   "part_number": "BS-65",
+   "name": "Cube pedestal (concept)",
+   "category": "Layout hardware",
+   "vendor": "Studio concept",
+   "role": "mount",
+   "url": null,
+   "description": "Concept pedestal for a 12.7 mm cube.",
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": [
+     0,
+     58.65,
+     0
+    ]
+   },
+   "files": {
+    "model": "library/components/sketch_BS-65/model.glb",
+    "thumb": "library/components/sketch_BS-65/thumb.png"
+   },
+   "price_usd": null,
+   "units": "mm",
+   "snap": "hole",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "sketch_DUT",
+   "part_number": "DUT",
+   "name": "Device under test (concept)",
+   "category": "Layout hardware",
+   "vendor": "Studio concept",
+   "role": "device",
+   "url": null,
+   "description": "Placeholder only. Assumed entrance plane at 65 mm. No absorption rating.",
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": null
+   },
+   "files": {
+    "model": "library/components/sketch_DUT/model.glb",
+    "thumb": "library/components/sketch_DUT/thumb.png"
+   },
+   "optics": {
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "type": "target",
+    "center": [
+     0,
+     65,
+     0
+    ],
+    "radius": 17
+   },
+   "price_usd": null,
+   "units": "mm",
+   "snap": "hole",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   }
+  },
+  {
+   "id": "sketch_STOP",
+   "part_number": "STOP",
+   "name": "Spare port target (concept)",
+   "category": "Layout hardware",
+   "vendor": "Studio concept",
+   "role": "device",
+   "url": null,
+   "description": "Placeholder only. Assumed entrance plane at 65 mm. No absorption rating.",
+   "anchors": {
+    "bottom": [
+     0,
+     0,
+     0
+    ],
+    "top": null
+   },
+   "files": {
+    "model": "library/components/sketch_STOP/model.glb",
+    "thumb": "library/components/sketch_STOP/thumb.png"
+   },
+   "optics": {
+    "up": [
+     0,
+     1,
+     0
+    ],
+    "normal": [
+     0,
+     0,
+     -1
+    ],
+    "type": "target",
+    "center": [
+     0,
+     65,
+     0
+    ],
+    "radius": 15
+   },
+   "price_usd": null,
+   "units": "mm",
+   "snap": "hole",
+   "orient": {
+    "rot_deg": [
+     0,
+     0,
+     0
+    ]
+   }
   }
  ],
  "breadboards_index": "library/breadboards/index.json"
