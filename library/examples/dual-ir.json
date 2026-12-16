@@ -1,0 +1,160 @@
+{
+  "name": "Ariel's setup 9000x600",
+  "board": "newport_M-SG-23-2",
+  "parts": [
+    {
+      "uid": 1,
+      "comp": "sketch_V-IR65",
+      "x": 200.12563132923543,
+      "z": 262.5,
+      "rot": 0
+    },
+    {
+      "uid": 2,
+      "comp": "newport_LQC1550-05E",
+      "rot": 0,
+      "station": "1550 nm",
+      "parent": 1,
+      "followSeat": true
+    },
+    {
+      "uid": 3,
+      "comp": "sketch_V-IR65",
+      "x": 0.12563132923541964,
+      "z": 262.5,
+      "rot": 0
+    },
+    {
+      "uid": 4,
+      "comp": "newport_LQA1064-150E",
+      "rot": 0,
+      "station": "1064 nm",
+      "parent": 3,
+      "followSeat": true
+    },
+    {
+      "uid": 5,
+      "comp": "sketch_MP39.6",
+      "x": 212.5,
+      "z": -12.5,
+      "rot": 135
+    },
+    {
+      "uid": 6,
+      "comp": "newport_U100-G2K",
+      "rot": 0,
+      "parent": 5,
+      "followSeat": true,
+      "useExamplePlacement": true
+    },
+    {
+      "uid": 7,
+      "comp": "sketch_MIR25",
+      "rot": 0,
+      "station": "M1",
+      "parent": 6,
+      "followSeat": true
+    },
+    {
+      "uid": 8,
+      "comp": "sketch_BS-65",
+      "x": 0.12563132923541964,
+      "z": -0.12563132923541964,
+      "rot": 0
+    },
+    {
+      "uid": 9,
+      "comp": "newport_05BC17MB.3",
+      "rot": 0,
+      "station": "BS",
+      "parent": 8,
+      "followSeat": true
+    },
+    {
+      "uid": 10,
+      "comp": "sketch_MP39.6",
+      "x": 12.5,
+      "z": -262.5,
+      "rot": 135
+    },
+    {
+      "uid": 11,
+      "comp": "newport_U100-G2K",
+      "rot": 0,
+      "parent": 10,
+      "followSeat": true,
+      "useExamplePlacement": true
+    },
+    {
+      "uid": 12,
+      "comp": "sketch_MIR25",
+      "rot": 0,
+      "station": "M2",
+      "parent": 11,
+      "followSeat": true
+    },
+    {
+      "uid": 13,
+      "comp": "sketch_MP39.6",
+      "x": -212.5,
+      "z": -262.5,
+      "rot": 225
+    },
+    {
+      "uid": 14,
+      "comp": "newport_U100-G2K",
+      "rot": 0,
+      "parent": 13,
+      "followSeat": true,
+      "useExamplePlacement": true
+    },
+    {
+      "uid": 15,
+      "comp": "sketch_MIR25",
+      "rot": 0,
+      "station": "M3",
+      "parent": 14,
+      "followSeat": true
+    },
+    {
+      "uid": 16,
+      "comp": "sketch_DUT",
+      "x": -200.12563132923543,
+      "z": 212.5,
+      "rot": 0,
+      "station": "DUT"
+    },
+    {
+      "uid": 17,
+      "comp": "sketch_STOP",
+      "x": -100,
+      "z": -0.12563132923541964,
+      "rot": -90,
+      "station": "Spare port"
+    }
+  ],
+  "covers": [],
+  "axes": {
+    "newport_M-SG-23-2": {
+      "optical": {
+        "a": [
+          -200.12563132923543,
+          65,
+          -250.12563132923543
+        ],
+        "b": [
+          -200.12563132923543,
+          65,
+          212.5
+        ],
+        "visible": false,
+        "approximate": false
+      }
+    }
+  },
+  "example": "dual-ir",
+  "rays": {
+    "enabled": true,
+    "labels": true
+  }
+}

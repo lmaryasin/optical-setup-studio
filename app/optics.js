@@ -80,6 +80,14 @@ export function traceRay(start, initial, elements, maxLength=3000, limit=48) {
     const {element:e}=hit;
     const event={uid:e.uid,type:e.type,kind:e.type};
     events.push(event);
+    if(e.type==='target'){
+      event.x=hit.x;event.y=hit.y;
+      return {vertices,events,end:hit.den<0?'target':'target back'};
+    }
+    if(e.type==='splitter'){
+      event.kind=e.transmit?'transmission':'reflection';
+      if(!e.transmit)direction=direction.clone().reflect(e.normal);
+    }
     if(e.type==='camera'){
       event.x=hit.x;event.y=hit.y;
       event.kind=hit.den>=0?'camera back':Math.abs(hit.x)<=e.activeWidth/2 && Math.abs(hit.y)<=e.activeHeight/2?'detected':'outside sensor';

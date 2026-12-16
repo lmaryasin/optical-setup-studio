@@ -1463,7 +1463,11 @@ async function openOpticalExample(reset=false){
   await loadBoard(state.board);await rebuild();lastSnap=snapshot();
   $('#libTabs [data-tab="components"]').click();renderInspector();sideTab('rays');frame('iso');
   // Frame the long edge horizontally while keeping every corner on screen.
-  controls.target.set(0,18,0);camera.position.set(-800,805,285);
+  controls.target.set(0,18,0);
+  if(exampleId==='dual-ir'){
+    document.title=document.getElementById('irName').textContent+' | Optical Setup Studio';
+    camera.position.set(-470,1100,0);
+  }else camera.position.set(-800,805,285);
   const corners=[];for(const x of [-board.W/2,board.W/2])for(const z of [-board.L/2,board.L/2])for(const y of [-board.T,0])corners.push(new THREE.Vector3(x,y,z));
   for(let i=0;i<45;i++){
     controls.update();camera.updateMatrixWorld();

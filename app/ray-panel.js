@@ -1,9 +1,9 @@
 import * as THREE from './vendor/three/build/three.module.js';
-import {opticalElement,sampleBeam,findFocus} from './optics.js';
+import {opticalElement,traceRay,sampleBeam,findFocus} from './optics.js';
 
 const $=id=>document.getElementById(id);
-const names=['Laser','Lens 1','Prism 1','Prism 2','Lens 2','Mirror','Camera'];
-const endings={escaped:'Escaped the modeled optics',detected:'Reached the active sensor',board:'Hit the breadboard','outside sensor':'Reached the camera outside its active area','camera back':'Hit the back of the camera','mirror back':'Hit the back of the mirror','prism edge':'Stopped at an ambiguous prism edge','interaction limit':'Stopped at the interaction limit'};
+const standardNames=['Laser','Lens 1','Prism 1','Prism 2','Lens 2','Mirror','Camera'];
+const endings={'target':'Reached target','target back':'Hit target back',escaped:'Escaped the modeled optics',detected:'Reached the active sensor',board:'Hit the breadboard','outside sensor':'Reached the camera outside its active area','camera back':'Hit the back of the camera','mirror back':'Hit the back of the mirror','prism edge':'Stopped at an ambiguous prism edge','interaction limit':'Stopped at the interaction limit'};
 
 function setOptions(select,items,chosen){
   const key=JSON.stringify(items);
@@ -46,11 +46,51 @@ export function createRayPanel({scene,stage,context,change,inspect}){
   const chiefLine=line(0xff994d,1),marginal=line(0xfaa46b,.35),guide=line(0x39dbce,.94,true);
   const focusDot=new THREE.Mesh(new THREE.SphereGeometry(2,12,8),new THREE.MeshBasicMaterial({color:0xffe8a3,toneMapped:false}));
   focusDot.visible=false;scene.add(chiefLine,marginal,guide,focusDot);
+  const irLines=[line(0x00bcd9,1),line(0xff781c,1),line(0x9950fa,1),line(0x9950fa,.9,true)];
+  scene.add(...irLines);
+  const shaft=new THREE.CylinderGeometry(1.45,1.45,1,12),beamPool=[];
+  const beamMaterials=irLines.map(l=>new THREE.MeshBasicMaterial({color:l.material.color,toneMapped:false}));
+  function drawBeam(pair,color,i){
+    const mesh=beamPool[i]??=new THREE.Mesh(shaft,beamMaterials[color]);
+    if(!mesh.parent)scene.add(mesh);
+    mesh.visible=true;mesh.material=beamMaterials[color];
+    mesh.position.lerpVectors(pair[0],pair[1],.5);
+    mesh.scale.y=pair[0].distanceTo(pair[1]);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),pair[1].clone().sub(pair[0]).normalize());
+  }
+  function traceIR(sources,items,byId){
+    const paths=[[],[],[],[]],report=[],seen=new Map();
+    for(const source of sources){
+      const cube=items.find(e=>e.type==='splitter');
+      const modes=cube?[false,true]:[false];
+      for(const transmit of modes){
+        const ray=traceRay(source.center,source.normal,items.map(e=>e===cube?{...e,transmit}:e),1500);
+        const split=ray.events.findIndex(e=>e.type==='splitter');
+        if(split<0&&transmit)continue;
+        const last=ray.events.at(-1);
+        const end=ray.end==='target'?byId.get(last.uid).label+' ('+mm3(Math.hypot(last.x,last.y))+' mm off center)':ray.end;
+        report.push(source.label+' · '+(split<0?'':transmit?'T → ':'R → ')+end);
+        for(let j=1;j<ray.vertices.length;j++){
+          if(transmit&&j<=split+1)continue;
+          const pair=ray.vertices.slice(j-1,j+1);
+          const key=pair.flatMap(v=>v.toArray().map(k=>Math.round(k*1e5))).join(',');
+          const prior=seen.get(key);
+          seen.set(key,{pair,color:prior?(byId.get(last?.uid)?.label==='Spare port'?3:2):source.wave===1550?0:1});
+        }
+      }
+    }
+    let i=0;
+    for(const {pair,color} of seen.values()){
+      if(color===3)addPath(paths[color],pair);else drawBeam(pair,color,i++);
+    }
+    irLines.forEach((l,i)=>segments(l,paths[i]));
+    $('rayResult').replaceChildren(...report.map(t=>{const div=document.createElement('div');div.textContent=t;return div;}));
+  }
   let pending=false,annotations=[];
   const projected=new THREE.Vector3();
   function labels(camera){
     for(const a of annotations){
-      projected.copy(a.point);projected.y+=19;projected.project(camera);
+      projected.copy(a.point);projected.y+=a.offset||19;projected.project(camera);
       a.span.hidden=projected.z < -1 || projected.z>1 || Math.abs(projected.x)>.98 || Math.abs(projected.y)>.94;
       a.span.style.transform='translate('+((projected.x+1)*stage.clientWidth/2)+'px,'+((1-projected.y)*stage.clientHeight/2)+'px) translate(-50%,-100%)';
     }
@@ -79,14 +119,24 @@ export function createRayPanel({scene,stage,context,change,inspect}){
     if(document.activeElement!==$('rayDiameter'))$('rayDiameter').value=d;
     $('rayConfig').hidden=!enabled;
     const stationSelect=$('rayStation');
+    const dual=state.example==='dual-ir'||sources.some(e=>e.wave)||items.some(e=>e.type==='splitter');
+    const names=dual?Array.from(stations.keys()):standardNames;
+    $('irNote').hidden=!dual;
+    $('irName').hidden=$('irSize').hidden=state.example!=='dual-ir';
+    $('rayGuide').parentElement.hidden=dual;
+    $('rayConfig').hidden=dual||!enabled;
     if(state.example)setOptions(stationSelect,[['','Choose a station…'],...names.filter(name=>stations.has(name)).map(name=>[stations.get(name).uid,name])],'');
     const intended=[];
-    if(showGuide){for(let i=1;i<names.length;i++){const a=stations.get(names[i-1]),b=stations.get(names[i]);if(a&&b)addPath(intended,[a.center,b.center]);}}
+    if(showGuide&&!dual){for(let i=1;i<names.length;i++){const a=stations.get(names[i-1]),b=stations.get(names[i]);if(a&&b)addPath(intended,[a.center,b.center]);}}
     segments(guide,intended);
     for(const a of annotations)a.span.remove();annotations=[];
-    if(showLabels){for(const [name,e] of stations){const span=document.createElement('span');span.className='ray-tag';span.textContent=name;stage.append(span);annotations.push({span,point:e.center});}labels(camera);}
+    if(showLabels){for(const [name,e] of stations){const span=document.createElement('span');span.className='ray-tag';span.textContent=name;stage.append(span);annotations.push({span,point:e.center,offset:dual?55:19});}labels(camera);}
     const primary=[],others=[];focusDot.visible=false;
-    if(!enabled || !source){
+    for(const l of [...beamPool,...irLines])l.visible=false;
+    if(dual&&enabled){
+      traceIR(sources,items,byId);
+      if(!source)$('rayResult').textContent='No laser source.';
+    }else if(!enabled || !source){
       $('rayResult').textContent=!board?'Choose a breadboard or open an example.':enabled?'Add an N-LHP-111 laser to trace a beam.':'Simulation off.';
     }else{
       const boardFace={uid:0,type:'board',center:new THREE.Vector3(),normal:new THREE.Vector3(0,1,0),right:new THREE.Vector3(1,0,0),up:new THREE.Vector3(0,0,1),width:board.W,height:board.L,radius:board.meta.circular?board.W/2:undefined};

@@ -78,6 +78,7 @@
         <button type="button" data-wtab="Thorlabs">Thorlabs breadboards</button>
       </div>
       <a class="w-example" href="?example=folded-65" target="_blank" rel="noopener">Explore the 65 mm optical layout ↗</a>
+      <div><a class="w-example" href="?example=dual-ir" target="_blank" rel="noopener">Ariel's setup 9000x600 ↗</a></div>
       <button type="button" class="w-restore" id="wRestore" hidden></button>
       <p class="w-hint">← pick one in the library on the left</p>
     </div>
@@ -118,6 +119,13 @@
       <label class="ref-field">Collimated beam diameter (mm) <input id="rayDiameter" type="number" min="0.001" max="100" step="any" required value="0.59"></label>
       <span class="ray-key"><i></i>Computed rays · 632.8 nm</span>
     </div>
+    <div id="irNote" hidden style="line-height:1.55;font-size:13px">
+    <strong id="irName" hidden>Ariel's setup 9000x600</strong>
+    <div id="irSize" hidden>900 × 600 mm board · 65 mm axis</div>
+    <div><b style="color:#00acc9">━ 1550 nm</b> &nbsp; <b style="color:#e87526">━ 1064 nm</b></div>
+    <div>Violet shows the shared path. Dashed rays go to the spare port.</div>
+    <p style="border-left:3px solid #da8d34;padding-left:8px">05BC17MB.3 is rated for 1100–1600 nm. The 1064 nm split is unspecified.</p>
+    <div>Ideal center rays only. No power or coating model. Supports, DUT and spare target are conceptual.</div></div>
     <output id="rayResult" aria-live="polite"></output>
     <details id="rayTraceDetails" hidden><summary>Chief-ray interactions</summary><ol id="rayEvents"></ol></details>
     <output id="rayFocus"></output>
@@ -134,10 +142,11 @@
       <button type="button" id="rayRestoreExample">Restore example geometry</button>
     </div>
     <h3>65 mm example layouts</h3>
+    <a class="ray-example" href="?example=dual-ir" target="_blank" rel="noopener">Ariel's setup 9000x600 ↗</a>
     <a class="ray-example" href="?example=folded-65" target="_blank" rel="noopener">Original sketch ↗</a>
     <a class="ray-example" href="?example=aligned-65" target="_blank" rel="noopener">Aligned prism folds ↗</a>
-    <p class="muted small">Both use a 900 × 600 mm board. The aligned version turns the beam 90° at each prism. Each example saves separately.</p>
-    <details><summary>Optical assumptions</summary><p>17 geometric rays from the N-LHP-111. The 10SR20 prism uses ideal faces and fused silica with n = 1.457. The Ø25 mm lens uses a paraxial thin-lens model. The mirror insert reflects at its front face.</p><p>The SP932U uses a 7.06 × 5.3 mm active area at an assumed plane. Select a lens or camera in Inspector to change focal length or sensor depth. The original sketch gives no focal lengths or prism angles.</p><p>Only declared optical surfaces and the breadboard take part in the trace. Mechanical shadows, diffraction, polarization, optical power and coating losses are outside this model.</p></details>
+    <p class="muted small">All use a 900 × 600 mm board. The aligned version turns the beam 90° at each prism. Each example saves separately.</p>
+    <details><summary>Prism layout assumptions</summary><p>17 geometric rays from the N-LHP-111. The 10SR20 prism uses ideal faces and fused silica with n = 1.457. The Ø25 mm lens uses a paraxial thin-lens model. The mirror insert reflects at its front face.</p><p>The SP932U uses a 7.06 × 5.3 mm active area at an assumed plane. Select a lens or camera in Inspector to change focal length or sensor depth. The original sketch gives no focal lengths or prism angles.</p><p>Only declared optical surfaces and the breadboard take part in the trace. Mechanical shadows, diffraction, polarization, optical power and coating losses are outside this model.</p></details>
   </section>
   <section class="pane" id="pane-cover">
     <h3>Cover</h3>

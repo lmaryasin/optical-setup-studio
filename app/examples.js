@@ -1,4 +1,4 @@
-export const exampleId = ['folded-65','aligned-65'].find(
+export const exampleId = ['dual-ir','folded-65','aligned-65'].find(
   id=>new URLSearchParams(location.search).get('example')===id);
 
 export async function readExample(id){
@@ -7,6 +7,7 @@ export async function readExample(id){
     if(!response.ok)throw Error('Could not load the '+name+' layout.');
     return response.json();
   }
+  if(id==='dual-ir')return read(id);
   const layout=await read('folded-65');
   if(id==='aligned-65'){
     const poses=await read(id);
